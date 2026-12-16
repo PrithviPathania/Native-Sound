@@ -6,7 +6,6 @@ import {
   StyleSheet,
   Image,
   PanResponder,
-  FlatList,
   Animated,
   Easing,
   Platform,
@@ -17,7 +16,7 @@ import { Colors } from '../constants/theme';
 import { s } from '../styles/bootstrap';
 import { useAudio } from '../context/AudioContext';
 import { useTheme } from '../context/ThemeContext';
-import type { Track } from '../types/track';
+import QueueList from '../components/QueueList';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -203,231 +202,6 @@ const sliderStyles = StyleSheet.create({
     marginTop: -8,
   },
 });
-
-// ---------------------------------------------------------------------------
-// Queue Item Row with Swipe/Drag-to-Reorder
-// ---------------------------------------------------------------------------
-interface QueueItemRowProps {
-  item: Track;
-  index: number;
-  totalCount: number;
-  isRepeatingCurrent: boolean;
-  onPlay: () => void;
-  onSwap: (fromIndex: number, toIndex: number) => void;
-  onRemove: (index: number) => void;
-}
-
-function QueueItemRow({
-  item,
-  index,
-  totalCount,
-  isRepeatingCurrent,
-  onPlay,
-  onSwap,
-  onRemove,
-}: QueueItemRowProps) {
-  const { colors, fonts, isBW } = useTheme();
-  const [isDragging, setIsDragging] = useState(false);
-  const [dragOffset, setDragOffset] = useState(0);
-  const [swipeX, setSwipeX] = useState(0);
-  const hasSwappedRef = useRef(false);
-
-  // Reorder vertical PanResponder (attached to reorder drag handle)
-  const reorderPanResponder = useMemo(
-    () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponder: () => true,
-        onPanResponderGrant: () => {
-          setIsDragging(true);
-          setDragOffset(0);
-          hasSwappedRef.current = false;
-        },
-        onPanResponderMove: (_, gestureState) => {
-          setDragOffset(gestureState.dy);
-          const threshold = 28;
-          if (!hasSwappedRef.current) {
-            if (gestureState.dy < -threshold && index > 0) {
-              hasSwappedRef.current = true;
-              onSwap(index, index - 1);
-            } else if (gestureState.dy > threshold && index < totalCount - 1) {
-              hasSwappedRef.current = true;
-              onSwap(index, index + 1);
-            }
-          }
-        },
-        onPanResponderRelease: () => {
-          setIsDragging(false);
-          setDragOffset(0);
-          hasSwappedRef.current = false;
-        },
-        onPanResponderTerminate: () => {
-          setIsDragging(false);
-          setDragOffset(0);
-          hasSwappedRef.current = false;
-        },
-      }),
-    [index, totalCount, onSwap]
-  );
-
-  // Swipe left to remove PanResponder (attached to row)
-  const swipeRemovePanResponder = useMemo(
-    () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => false,
-        onMoveShouldSetPanResponder: (_, gestureState) => {
-          return (
-            gestureState.dx < -10 &&
-            Math.abs(gestureState.dx) > Math.abs(gestureState.dy) * 1.5
-          );
-        },
-        onPanResponderMove: (_, gestureState) => {
-          const newX = Math.min(0, gestureState.dx);
-          setSwipeX(newX);
-        },
-        onPanResponderRelease: (_, gestureState) => {
-          if (gestureState.dx < -100 || (gestureState.dx < -60 && gestureState.vx < -0.5)) {
-            onRemove(index);
-          } else {
-            setSwipeX(0);
-          }
-        },
-        onPanResponderTerminate: () => {
-          setSwipeX(0);
-        },
-      }),
-    [index, onRemove]
-  );
-
-  return (
-    <View style={[styles.queueItemContainer, s.mb1]}>
-      {/* Background delete action revealed on swipe left */}
-      <TouchableOpacity
-        style={[
-          styles.queueItemDeleteBackground,
-          s.flexRow,
-          s.alignItemsCenter,
-          s.justifyContentEnd,
-          s.px3,
-          { opacity: swipeX < 0 ? 1 : 0 },
-        ]}
-        onPress={() => onRemove(index)}
-        activeOpacity={0.8}
-        accessibilityLabel={`Remove ${item.title} from queue`}
-      >
-        <Ionicons name="trash-outline" size={18} color={colors.textMuted} style={styles.deleteIcon} />
-        <Text style={[styles.deleteText, { color: colors.textMuted, fontFamily: fonts.family }]}>Remove</Text>
-      </TouchableOpacity>
-
-      {/* Foreground queue row */}
-      <View
-        {...swipeRemovePanResponder.panHandlers}
-        style={[
-          styles.queueItemRow,
-          s.flexRow,
-          s.alignItemsCenter,
-          s.py2,
-          s.px2,
-          { backgroundColor: colors.surface },
-          isDragging && { backgroundColor: colors.activeRowBg, borderColor: colors.primary, borderWidth: 1, zIndex: 99 },
-          {
-            transform: [
-              { translateY: clamp(dragOffset, -40, 40) },
-              { translateX: swipeX },
-            ],
-          },
-        ]}
-      >
-        <TouchableOpacity
-          style={[s.flex1, s.flexRow, s.alignItemsCenter]}
-          onPress={onPlay}
-          activeOpacity={0.7}
-          accessibilityLabel={`Play ${item.title}`}
-        >
-          <View style={[styles.queueIndexBox, s.alignItemsCenter, s.justifyContentCenter]}>
-            {isRepeatingCurrent ? (
-              <Ionicons name="repeat" size={14} color={colors.primary} />
-            ) : (
-              <Text style={[styles.queueIndexText, { color: colors.textMuted, fontFamily: fonts.family }]}>{index + 1}</Text>
-            )}
-          </View>
-
-          <View style={[styles.queueItemArt, s.alignItemsCenter, s.justifyContentCenter, s.mr2]}>
-            {item.artworkUri ? (
-              <Image source={{ uri: item.artworkUri }} style={styles.queueItemArtImage} />
-            ) : (
-              <Ionicons name="musical-note" size={16} color={colors.textMuted} />
-            )}
-          </View>
-
-          <View style={[s.flex1, s.mr2]}>
-            <Text
-              style={[
-                styles.queueItemTitle,
-                {
-                  fontFamily: fonts.familyBold,
-                  color: colors.textPrimary,
-                  fontSize: isBW ? 14 : 14,
-                  letterSpacing: isBW ? 0.2 : 0,
-                  fontWeight: isBW ? undefined : '600',
-                },
-              ]}
-              numberOfLines={1}
-            >
-              {item.title}
-            </Text>
-            <Text
-              style={[
-                styles.queueItemArtist,
-                {
-                  fontFamily: fonts.family,
-                  color: colors.textMuted,
-                  fontSize: isBW ? 12 : 12,
-                  letterSpacing: isBW ? 0.2 : 0,
-                },
-              ]}
-              numberOfLines={1}
-            >
-              {item.artist || 'Unknown Artist'}
-            </Text>
-          </View>
-
-          {item.duration ? (
-            <Text
-              style={[
-                styles.queueItemDuration,
-                {
-                  fontFamily: fonts.family,
-                  color: colors.textMuted,
-                  fontSize: isBW ? 12 : 12,
-                  letterSpacing: isBW ? 0.2 : 0,
-                },
-                s.mr2,
-              ]}
-            >
-              {formatTime(item.duration)}
-            </Text>
-          ) : null}
-        </TouchableOpacity>
-
-        {/* Swipe handle to reorder up or down */}
-        <View
-          {...reorderPanResponder.panHandlers}
-          style={styles.reorderHandle}
-          accessibilityLabel={`Reorder ${item.title}`}
-          accessibilityRole="button"
-          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-        >
-          <Ionicons
-            name="reorder-three-outline"
-            size={24}
-            color={isDragging ? colors.primary : colors.textMuted}
-          />
-        </View>
-      </View>
-    </View>
-  );
-}
 
 // ---------------------------------------------------------------------------
 // Player Modal Screen
@@ -626,32 +400,6 @@ export default function PlayerScreen() {
     return 'Playing in order';
   };
 
-  const renderQueueItem = ({ item, index }: { item: Track; index: number }) => {
-    const isRepeatingCurrent = repeatMode === 'one' && index === 0 && item.id === currentTrack?.id;
-
-    return (
-      <QueueItemRow
-        item={item}
-        index={index}
-        totalCount={queue.length}
-        isRepeatingCurrent={isRepeatingCurrent}
-        onPlay={() => playTrack(item)}
-        onSwap={(fromIdx, toIdx) => reorderQueue(fromIdx, toIdx)}
-        onRemove={(idx) => removeFromQueue(idx)}
-      />
-    );
-  };
-
-  const renderEmptyQueue = () => (
-    <View style={[styles.emptyQueueContainer, s.alignItemsCenter, s.justifyContentCenter, s.py4]}>
-      <Ionicons name="file-tray-outline" size={32} color={colors.textMuted} />
-      <Text style={[styles.emptyQueueTitle, { fontFamily: fonts.familyBold, color: colors.textPrimary }, s.mt2]}>End of Queue</Text>
-      <Text style={[styles.emptyQueueSubtext, { fontFamily: fonts.family, color: colors.textMuted }, s.mt1]}>
-        Enable Repeat to loop, or add more songs to your library.
-      </Text>
-    </View>
-  );
-
   return (
     <Animated.View
       style={[
@@ -819,16 +567,14 @@ export default function PlayerScreen() {
           </View>
 
           {/* Scrollable Queue List */}
-          <View style={[styles.queueListContainer, s.flex1, s.w100]}>
-            <FlatList
-              data={queue}
-              keyExtractor={(item, index) => `${item.id}-${index}`}
-              renderItem={renderQueueItem}
-              ListEmptyComponent={renderEmptyQueue}
-              showsVerticalScrollIndicator={true}
-              contentContainerStyle={queue.length === 0 ? { flex: 1, justifyContent: 'center' } : { padding: 4 }}
-            />
-          </View>
+          <QueueList
+            queue={queue}
+            currentTrackId={currentTrack?.id ?? null}
+            repeatMode={repeatMode}
+            onPlayTrack={playTrack}
+            onReorder={reorderQueue}
+            onRemove={removeFromQueue}
+          />
         </Animated.View>
       ) : (
         <Animated.View
@@ -1149,106 +895,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontFamily: 'Inter-Bold',
     fontWeight: '600',
-  },
-  // Queue List Styles
-  queueListContainer: {
-    backgroundColor: 'rgba(0, 0, 0, 0.2)',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.05)',
-    overflow: 'hidden',
-  },
-  queueItemContainer: {
-    position: 'relative',
-    borderRadius: 8,
-    overflow: 'hidden',
-  },
-  queueItemDeleteBackground: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-  },
-  deleteIcon: {
-    marginRight: 6,
-  },
-  deleteText: {
-    color: Colors.textMuted,
-    fontFamily: 'Inter',
-    fontWeight: '500',
-    fontSize: 13,
-  },
-  queueItemRow: {
-    backgroundColor: '#222222',
-    borderRadius: 8,
-    position: 'relative',
-  },
-  queueItemRowDragging: {
-    backgroundColor: 'rgba(13, 110, 253, 0.22)',
-    borderColor: 'rgba(13, 110, 253, 0.5)',
-    borderWidth: 1,
-    zIndex: 99,
-  },
-  reorderHandle: {
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  queueIndexBox: {
-    width: 24,
-    height: 24,
-    marginRight: 8,
-  },
-  queueIndexText: {
-    color: Colors.textMuted,
-    fontSize: 12,
-    fontFamily: 'Inter',
-    fontWeight: '600',
-  },
-  queueItemArt: {
-    width: 40,
-    height: 40,
-    borderRadius: 6,
-    backgroundColor: Colors.background,
-    overflow: 'hidden',
-    marginRight: 12,
-  },
-  queueItemArtImage: {
-    width: '100%',
-    height: '100%',
-  },
-  queueItemTitle: {
-    fontSize: 14,
-    fontFamily: 'Inter-Bold',
-    fontWeight: '600',
-    marginBottom: 2,
-  },
-  queueItemArtist: {
-    fontSize: 12,
-    fontFamily: 'Inter',
-  },
-  queueItemDuration: {
-    fontSize: 12,
-    fontFamily: 'Inter',
-  },
-  emptyQueueContainer: {
-    padding: 24,
-  },
-  emptyQueueTitle: {
-    fontSize: 15,
-    fontFamily: 'Inter-Bold',
-    fontWeight: '600',
-  },
-  emptyQueueSubtext: {
-    fontSize: 12,
-    fontFamily: 'Inter',
-    textAlign: 'center',
   },
   // Bottom Controls Section
   bottomSection: {
