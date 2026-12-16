@@ -17,6 +17,7 @@ import { s } from '../../styles/bootstrap';
 import { useAudio } from '../../context/AudioContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import NativeSoundLogo from '../../components/NativeSoundLogo';
 import type { Track } from '../../types/track';
 
 export function formatDuration(seconds?: number): string {
@@ -227,21 +228,27 @@ export default function LibraryPage() {
     <View style={[styles.container, s.flex1, s.px3, { backgroundColor: colors.background, paddingTop: Math.max(insets.top, 16) }]}>
       {/* Header with Theme Switcher */}
       <View style={[styles.header, s.flexRow, s.alignItemsCenter, s.justifyContentBetween, isBW && { paddingTop: 12, paddingBottom: 22 }]}>
-        <View style={[s.flexRow, s.alignItemsCenter, { flexShrink: 1, marginRight: 12 }]}>
-          <Ionicons name="musical-notes" size={isBW ? 32 : 28} color={colors.headerIconColor} style={styles.headerIcon} />
+        <View style={[s.flexRow, s.alignItemsCenter, { flex: 1, flexShrink: 1, marginRight: 8 }]}>
+          <NativeSoundLogo
+            size={isBW ? 36 : 34}
+            color={colors.headerIconColor}
+            style={styles.headerIcon}
+          />
           <Text
             style={[
               styles.headerTitle,
               {
                 fontFamily: fonts.familyBold,
                 color: colors.textPrimary,
-                fontSize: isBW ? 29 : 28,
-                lineHeight: Math.round((isBW ? 29 : 28) * fonts.lineHeightMultiplier),
+                fontSize: fonts.headerFontSize,
+                lineHeight: Math.round(fonts.headerFontSize * fonts.lineHeightMultiplier),
                 letterSpacing: fonts.letterSpacing,
                 fontWeight: fonts.disableSyntheticBold ? undefined : '700',
               },
             ]}
             numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.65}
           >
             Your Library
           </Text>
@@ -630,8 +637,9 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
     zIndex: 1000,
   },
-  headerIcon: { marginRight: 12 },
+  headerIcon: { marginRight: 10 },
   headerTitle: {
+    flex: 1,
     flexShrink: 1,
     fontSize: 28,
     fontFamily: 'Inter-Bold',
@@ -670,6 +678,7 @@ const styles = StyleSheet.create({
   themeDropdownWrapper: {
     position: 'relative',
     zIndex: 1001,
+    flexShrink: 0,
   },
   backdropOverlay: {
     position: 'absolute',

@@ -254,6 +254,7 @@ describe('Theme System & Multi-Theme Architecture', () => {
 
       const dropdownTrigger = screen.getByLabelText(/Tap to choose theme/i);
       expect(dropdownTrigger).toBeDefined();
+      expect(screen.getByLabelText('Native Sound Logo')).toBeDefined();
       expect(screen.getByText('COLOR')).toBeDefined();
 
       // Tap trigger to open dropdown

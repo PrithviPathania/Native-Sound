@@ -54,6 +54,7 @@ export interface ThemeTypography {
   familyBold: string | undefined;
   fontFamily: string | undefined;
   fontFamilyBold: string | undefined;
+  headerFontSize: number;
   letterSpacing: number;
   lineHeightMultiplier: number;
   disableSyntheticBold: boolean;
@@ -109,6 +110,7 @@ export const DefaultTheme: Theme = {
     familyBold: 'Inter-Bold',
     fontFamily: 'Inter',
     fontFamilyBold: 'Inter-Bold',
+    headerFontSize: 28,
     letterSpacing: 0,
     lineHeightMultiplier: 1.25,
     disableSyntheticBold: false,
@@ -157,6 +159,7 @@ export const BWTheme: Theme = {
     familyBold: 'Junge-Regular',
     fontFamily: 'Junge-Regular',
     fontFamilyBold: 'Junge-Regular',
+    headerFontSize: 29,
     letterSpacing: 0.2,
     lineHeightMultiplier: 1.3,
     disableSyntheticBold: true,
@@ -205,7 +208,8 @@ export const CrimsonCryptTheme: Theme = {
     familyBold: 'Cinzel',
     fontFamily: 'Cinzel',
     fontFamilyBold: 'Cinzel',
-    letterSpacing: 0.35,
+    headerFontSize: 22,
+    letterSpacing: 0.25,
     lineHeightMultiplier: 1.35,
     disableSyntheticBold: true,
   },
@@ -253,7 +257,8 @@ export const AsylumTapeTheme: Theme = {
     familyBold: 'Special Elite',
     fontFamily: 'Special Elite',
     fontFamilyBold: 'Special Elite',
-    letterSpacing: 0.15,
+    headerFontSize: 22,
+    letterSpacing: 0.1,
     lineHeightMultiplier: 1.32,
     disableSyntheticBold: true,
   },
@@ -301,6 +306,7 @@ export const SpectralFogTheme: Theme = {
     familyBold: 'IM Fell English',
     fontFamily: 'IM Fell English',
     fontFamilyBold: 'IM Fell English',
+    headerFontSize: 26,
     letterSpacing: 0.15,
     lineHeightMultiplier: 1.32,
     disableSyntheticBold: true,
@@ -349,7 +355,8 @@ export const OccultGrimoireTheme: Theme = {
     familyBold: 'Pirata One',
     fontFamily: 'Pirata One',
     fontFamilyBold: 'Pirata One',
-    letterSpacing: 0.35,
+    headerFontSize: 26,
+    letterSpacing: 0.3,
     lineHeightMultiplier: 1.38,
     disableSyntheticBold: true,
   },
@@ -397,7 +404,8 @@ export const AbyssalVoidTheme: Theme = {
     familyBold: 'Syne',
     fontFamily: 'Syne',
     fontFamilyBold: 'Syne',
-    letterSpacing: 0.2,
+    headerFontSize: 24,
+    letterSpacing: 0.15,
     lineHeightMultiplier: 1.32,
     disableSyntheticBold: true,
   },

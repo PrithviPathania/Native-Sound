@@ -249,6 +249,23 @@ vi.mock('../styles/bootstrap', () => ({
   s: new Proxy({}, { get: () => ({}) }),
 }));
 
+// ── Fake SVG ─────────────────────────────────────────────────────────
+vi.mock('react-native-svg', () => {
+  const MockSvg = ({ children, accessibilityLabel, ...props }: any) =>
+    React.createElement('svg', { ...props, 'aria-label': accessibilityLabel }, children);
+  const MockEl = ({ children, ...props }: any) => React.createElement('g', props, children);
+  return {
+    __esModule: true,
+    default: MockSvg,
+    Svg: MockSvg,
+    Defs: MockEl,
+    Mask: MockEl,
+    Rect: MockEl,
+    G: MockEl,
+    Path: MockEl,
+  };
+});
+
 // ── Fake Safe Area Context ───────────────────────────────────────────
 vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 44, bottom: 34, left: 0, right: 0 }),
