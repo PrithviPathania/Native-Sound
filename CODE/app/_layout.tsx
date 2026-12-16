@@ -47,8 +47,7 @@ export default function RootLayout() {
   const [fontsLoaded] = useFonts({
     'Inter': Inter_400Regular,
     'Inter-Bold': Inter_700Bold,
-    'A Box For': require('../assets/fonts/A Box For.ttf'),
-    'A Box For 2': require('../assets/fonts/A Box For 2.ttf'),
+    'Junge-Regular': require('../assets/fonts/Junge-Regular.ttf'),
   });
 
   // Initialise the SQLite database once when the app boots.

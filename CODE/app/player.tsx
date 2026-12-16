@@ -367,8 +367,8 @@ function QueueItemRow({
                 {
                   fontFamily: fonts.familyBold,
                   color: colors.textPrimary,
-                  fontSize: isBW ? 17 : 14,
-                  letterSpacing: isBW ? 0.5 : 0,
+                  fontSize: isBW ? 14 : 14,
+                  letterSpacing: isBW ? 0.2 : 0,
                   fontWeight: isBW ? undefined : '600',
                 },
               ]}
@@ -382,8 +382,8 @@ function QueueItemRow({
                 {
                   fontFamily: fonts.family,
                   color: colors.textMuted,
-                  fontSize: isBW ? 14 : 12,
-                  letterSpacing: isBW ? 0.5 : 0,
+                  fontSize: isBW ? 12 : 12,
+                  letterSpacing: isBW ? 0.2 : 0,
                 },
               ]}
               numberOfLines={1}
@@ -399,8 +399,8 @@ function QueueItemRow({
                 {
                   fontFamily: fonts.family,
                   color: colors.textMuted,
-                  fontSize: isBW ? 14 : 12,
-                  letterSpacing: isBW ? 0.5 : 0,
+                  fontSize: isBW ? 12 : 12,
+                  letterSpacing: isBW ? 0.2 : 0,
                 },
                 s.mr2,
               ]}
@@ -434,7 +434,7 @@ function QueueItemRow({
 // ---------------------------------------------------------------------------
 export default function PlayerScreen() {
   const router = useRouter();
-  const { colors, fonts, isBW, isCustom } = useTheme();
+  const { colors, fonts, isBW } = useTheme();
   const {
     currentTrack,
     queue,
@@ -687,8 +687,8 @@ export default function PlayerScreen() {
               {
                 fontFamily: fonts.family,
                 color: colors.textMuted,
-                fontSize: isBW ? 13 : 12,
-                letterSpacing: isBW ? 2 : 1.5,
+                fontSize: isBW ? 11 : 12,
+                letterSpacing: isBW ? 0.2 : 1.5,
                 fontWeight: isBW ? undefined : 'normal',
               },
             ]}
@@ -731,8 +731,8 @@ export default function PlayerScreen() {
                   {
                     fontFamily: fonts.familyBold,
                     color: colors.textPrimary,
-                    fontSize: isBW ? 18 : 15,
-                    letterSpacing: isBW ? 0.6 : 0,
+                    fontSize: isBW ? 15 : 15,
+                    letterSpacing: isBW ? 0.2 : 0,
                     fontWeight: isBW ? undefined : '700',
                   },
                 ]}
@@ -746,8 +746,8 @@ export default function PlayerScreen() {
                   {
                     fontFamily: fonts.family,
                     color: colors.textMuted,
-                    fontSize: isBW ? 15 : 13,
-                    letterSpacing: isBW ? 0.5 : 0,
+                    fontSize: isBW ? 13 : 13,
+                    letterSpacing: isBW ? 0.2 : 0,
                   },
                 ]}
                 numberOfLines={1}
@@ -761,19 +761,11 @@ export default function PlayerScreen() {
               disabled={!currentTrack}
               accessibilityLabel={isLiked ? 'Unlike track' : 'Like track'}
             >
-              {isCustom && isLiked ? (
-                <Image
-                  source={require('../assets/heart-icon.png')}
-                  style={styles.customHeartIconSmall}
-                  resizeMode="contain"
-                />
-              ) : (
-                <Ionicons
-                  name={isLiked ? 'heart' : 'heart-outline'}
-                  size={20}
-                  color={isLiked ? colors.danger : '#ffffff'}
-                />
-              )}
+              <Ionicons
+                name={isLiked ? 'heart' : 'heart-outline'}
+                size={20}
+                color={isLiked ? colors.danger : '#ffffff'}
+              />
             </TouchableOpacity>
           </View>
 
@@ -786,8 +778,8 @@ export default function PlayerScreen() {
                   {
                     fontFamily: fonts.familyBold,
                     color: colors.textPrimary,
-                    fontSize: isBW ? 20 : 16,
-                    letterSpacing: isBW ? 0.8 : 0,
+                    fontSize: isBW ? 17 : 16,
+                    letterSpacing: isBW ? 0.2 : 0,
                     fontWeight: isBW ? undefined : '700',
                   },
                 ]}
@@ -800,8 +792,8 @@ export default function PlayerScreen() {
                   {
                     fontFamily: fonts.family,
                     color: colors.textMuted,
-                    fontSize: isBW ? 14 : 12,
-                    letterSpacing: isBW ? 0.5 : 0,
+                    fontSize: isBW ? 12 : 12,
+                    letterSpacing: isBW ? 0.2 : 0,
                   },
                 ]}
               >
@@ -815,8 +807,8 @@ export default function PlayerScreen() {
                   {
                     color: colors.primary,
                     fontFamily: fonts.familyBold,
-                    fontSize: isBW ? 13 : 11,
-                    letterSpacing: isBW ? 0.5 : 0,
+                    fontSize: isBW ? 11 : 11,
+                    letterSpacing: isBW ? 0.2 : 0,
                     fontWeight: isBW ? undefined : '600',
                   },
                 ]}
@@ -871,8 +863,8 @@ export default function PlayerScreen() {
                   fontFamily: fonts.familyBold,
                   color: colors.textPrimary,
                   textAlign: 'center',
-                  fontSize: isBW ? 28 : 22,
-                  letterSpacing: isBW ? 1 : 0,
+                  fontSize: isBW ? 24 : 22,
+                  letterSpacing: isBW ? 0.2 : 0,
                   fontWeight: isBW ? undefined : '700',
                   marginBottom: isBW ? 8 : 6,
                 },
@@ -888,8 +880,8 @@ export default function PlayerScreen() {
                   fontFamily: fonts.family,
                   color: colors.textMuted,
                   textAlign: 'center',
-                  fontSize: isBW ? 18 : 16,
-                  letterSpacing: isBW ? 0.5 : 0,
+                  fontSize: isBW ? 15 : 16,
+                  letterSpacing: isBW ? 0.2 : 0,
                 },
               ]}
             >
@@ -912,8 +904,8 @@ export default function PlayerScreen() {
             thumbColor={colors.primary}
           />
           <View style={[s.flexRow, s.justifyContentBetween, s.alignItemsCenter, s.mt1]}>
-            <Text style={[styles.timeText, { fontFamily: fonts.family, color: colors.textMuted, fontSize: isBW ? 14 : 12, letterSpacing: isBW ? 0.5 : 0 }]}>{formatTime(displayedTime)}</Text>
-            <Text style={[styles.timeText, { fontFamily: fonts.family, color: colors.textMuted, fontSize: isBW ? 14 : 12, letterSpacing: isBW ? 0.5 : 0 }]}>-{formatTime(displayedRemaining)}</Text>
+            <Text style={[styles.timeText, { fontFamily: fonts.family, color: colors.textMuted, fontSize: isBW ? 12 : 12, letterSpacing: isBW ? 0.2 : 0 }]}>{formatTime(displayedTime)}</Text>
+            <Text style={[styles.timeText, { fontFamily: fonts.family, color: colors.textMuted, fontSize: isBW ? 12 : 12, letterSpacing: isBW ? 0.2 : 0 }]}>-{formatTime(displayedRemaining)}</Text>
           </View>
         </View>
 
@@ -976,19 +968,11 @@ export default function PlayerScreen() {
             disabled={!currentTrack}
             accessibilityLabel={isLiked ? 'Unlike track' : 'Like track'}
           >
-            {isCustom && isLiked ? (
-              <Image
-                source={require('../assets/heart-icon.png')}
-                style={styles.customHeartIconPlayer}
-                resizeMode="contain"
-              />
-            ) : (
-              <Ionicons
-                name={isLiked ? 'heart' : 'heart-outline'}
-                size={22}
-                color={isLiked ? colors.danger : '#ffffff'}
-              />
-            )}
+            <Ionicons
+              name={isLiked ? 'heart' : 'heart-outline'}
+              size={22}
+              color={isLiked ? colors.danger : '#ffffff'}
+            />
           </TouchableOpacity>
 
           {/* Repeat button with '1' badge when repeatMode === 'one' */}
@@ -1322,13 +1306,5 @@ const styles = StyleSheet.create({
   },
   volumeRow: {
     gap: 12,
-  },
-  customHeartIconSmall: {
-    width: 20,
-    height: 22,
-  },
-  customHeartIconPlayer: {
-    width: 24,
-    height: 27,
   },
 });

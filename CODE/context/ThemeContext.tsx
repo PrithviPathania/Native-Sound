@@ -19,7 +19,6 @@ interface ThemeContextValue {
   colors: ThemeColors;
   fonts: ThemeTypography;
   isBW: boolean;
-  isCustom: boolean;
   setThemeMode: (mode: ThemeMode) => Promise<void>;
   toggleTheme: () => Promise<void>;
 }
@@ -38,7 +37,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         if (
           !cancelled &&
           !userChangedRef.current &&
-          (savedMode === 'default' || savedMode === 'bw' || savedMode === 'custom')
+          (savedMode === 'default' || savedMode === 'bw')
         ) {
           setMode(savedMode as ThemeMode);
         }
@@ -62,10 +61,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const toggleTheme = useCallback(async () => {
     userChangedRef.current = true;
     setMode((prev) => {
-      let next: ThemeMode = 'default';
-      if (prev === 'default') next = 'bw';
-      else if (prev === 'bw') next = 'custom';
-      else next = 'default';
+      const next: ThemeMode = prev === 'default' ? 'bw' : 'default';
       setSetting('theme', next).catch((err) =>
         console.warn('[ThemeContext] Failed to persist theme:', err)
       );
@@ -81,8 +77,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       themeMode,
       colors: activeTheme.colors,
       fonts: activeTheme.fonts,
-      isBW: themeMode === 'bw' || themeMode === 'custom',
-      isCustom: themeMode === 'custom',
+      isBW: themeMode === 'bw',
       setThemeMode,
       toggleTheme,
     }),
@@ -102,7 +97,6 @@ export function useTheme(): ThemeContextValue {
       colors: DefaultTheme.colors,
       fonts: DefaultTheme.fonts,
       isBW: false,
-      isCustom: false,
       setThemeMode: async () => {},
       toggleTheme: async () => {},
     };

@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 export default function ImportPage() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { colors, fonts, isBW, isCustom } = useTheme();
+  const { colors, fonts, isBW } = useTheme();
   const [importing, setImporting] = useState(false);
 
   const handleBackToLibrary = () => {
@@ -74,8 +74,8 @@ export default function ImportPage() {
             {
               fontFamily: fonts.familyBold,
               color: colors.textPrimary,
-              fontSize: isBW ? 16 : 14,
-              letterSpacing: isBW ? 1 : 0,
+              fontSize: isBW ? 14 : 14,
+              letterSpacing: isBW ? 0.2 : 0,
               fontWeight: isBW ? undefined : '600',
             },
           ]}
@@ -86,21 +86,14 @@ export default function ImportPage() {
 
       {/* Page header */}
       <View style={[s.flexRow, s.alignItemsCenter, isBW && { paddingTop: 4, paddingBottom: 6 }]}>
-        {isCustom && (
-          <Image
-            source={require('../../assets/import-icon.png')}
-            style={styles.headerImportImageBW}
-            resizeMode="contain"
-          />
-        )}
         <Text
           style={[
             styles.pageTitle,
             {
               fontFamily: fonts.familyBold,
               color: colors.textPrimary,
-              fontSize: isBW ? 34 : 28,
-              letterSpacing: isBW ? 1.2 : 0,
+              fontSize: isBW ? 29 : 28,
+              letterSpacing: isBW ? 0.2 : 0,
               fontWeight: isBW ? undefined : '700',
             },
             s.mt1,
@@ -116,8 +109,8 @@ export default function ImportPage() {
           {
             fontFamily: fonts.family,
             color: colors.textMuted,
-            fontSize: isBW ? 16 : 14,
-            letterSpacing: isBW ? 0.5 : 0,
+            fontSize: isBW ? 14 : 14,
+            letterSpacing: isBW ? 0.2 : 0,
           },
           isBW ? { marginBottom: 20 } : s.mb4,
         ]}
@@ -140,8 +133,8 @@ export default function ImportPage() {
               {
                 fontFamily: fonts.familyBold,
                 color: colors.textPrimary,
-                fontSize: isBW ? 24 : 20,
-                letterSpacing: isBW ? 1 : 0,
+                fontSize: isBW ? 20 : 20,
+                letterSpacing: isBW ? 0.2 : 0,
                 fontWeight: isBW ? undefined : '600',
               },
               s.mb1,
@@ -155,8 +148,8 @@ export default function ImportPage() {
               {
                 fontFamily: fonts.family,
                 color: colors.textMuted,
-                fontSize: isBW ? 15 : 13,
-                letterSpacing: isBW ? 0.5 : 0,
+                fontSize: isBW ? 13 : 13,
+                letterSpacing: isBW ? 0.2 : 0,
               },
               isBW ? { marginBottom: 20 } : s.mb4,
             ]}
@@ -187,8 +180,8 @@ export default function ImportPage() {
                   {
                     fontFamily: fonts.familyBold,
                     color: isBW ? '#000000' : '#ffffff',
-                    fontSize: isBW ? 18 : 16,
-                    letterSpacing: isBW ? 1 : 0,
+                    fontSize: isBW ? 15 : 16,
+                    letterSpacing: isBW ? 0.2 : 0,
                     fontWeight: isBW ? undefined : '600',
                   },
                 ]}
@@ -208,9 +201,9 @@ export default function ImportPage() {
             {
               fontFamily: fonts.family,
               color: colors.textMuted,
-              fontSize: isBW ? 15 : 13,
+              fontSize: isBW ? 13 : 13,
               lineHeight: isBW ? 22 : 20,
-              letterSpacing: isBW ? 0.5 : 0,
+              letterSpacing: isBW ? 0.2 : 0,
             },
           ]}
         >
@@ -249,12 +242,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: 'Inter-Bold',
     fontWeight: '600',
-  },
-  // Custom Import Artwork Badge - Latest
-  headerImportImageBW: {
-    width: 48,
-    height: 28,
-    marginRight: 10,
   },
   pageTitle: {
     fontSize: 28,

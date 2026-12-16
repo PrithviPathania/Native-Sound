@@ -29,7 +29,7 @@ export function formatDuration(seconds?: number): string {
 export default function LibraryPage() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { colors, fonts, isBW, isCustom, themeMode, setThemeMode, toggleTheme } = useTheme();
+  const { colors, fonts, isBW, themeMode, setThemeMode, toggleTheme } = useTheme();
   const [themeMenuVisible, setThemeMenuVisible] = useState(false);
   const {
     playTrack,
@@ -142,8 +142,8 @@ export default function LibraryPage() {
               {
                 fontFamily: fonts.familyBold,
                 color: colors.textPrimary,
-                fontSize: isBW ? 19 : 16,
-                letterSpacing: isBW ? 0.6 : 0,
+                fontSize: isBW ? 16 : 16,
+                letterSpacing: isBW ? 0.2 : 0,
                 fontWeight: isBW ? undefined : '600',
                 marginBottom: isBW ? 4 : 2,
               },
@@ -159,8 +159,8 @@ export default function LibraryPage() {
               {
                 fontFamily: fonts.family,
                 color: colors.textMuted,
-                fontSize: isBW ? 15 : 14,
-                letterSpacing: isBW ? 0.5 : 0,
+                fontSize: isBW ? 13 : 14,
+                letterSpacing: isBW ? 0.2 : 0,
               },
             ]}
             numberOfLines={1}
@@ -176,8 +176,8 @@ export default function LibraryPage() {
             {
               fontFamily: fonts.family,
               color: colors.textMuted,
-              fontSize: isBW ? 15 : 12,
-              letterSpacing: isBW ? 0.5 : 0,
+              fontSize: isBW ? 13 : 12,
+              letterSpacing: isBW ? 0.2 : 0,
               marginRight: isBW ? 10 : 8,
             },
           ]}
@@ -196,19 +196,11 @@ export default function LibraryPage() {
           accessibilityLabel={isLiked ? 'Unlike track' : 'Like track'}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         >
-          {isCustom && isLiked ? (
-            <Image
-              source={require('../../assets/heart-icon.png')}
-              style={styles.customHeartIconSmall}
-              resizeMode="contain"
-            />
-          ) : (
-            <Ionicons
-              name={isLiked ? 'heart' : 'heart-outline'}
-              size={20}
-              color={isLiked ? colors.danger : colors.textMuted}
-            />
-          )}
+          <Ionicons
+            name={isLiked ? 'heart' : 'heart-outline'}
+            size={20}
+            color={isLiked ? colors.danger : colors.textMuted}
+          />
         </TouchableOpacity>
 
         {/* Trash CTA trailing */}
@@ -232,7 +224,7 @@ export default function LibraryPage() {
     <View style={[styles.container, s.flex1, s.px3, { backgroundColor: colors.background, paddingTop: Math.max(insets.top, 16) }]}>
       {/* Header with Theme Switcher */}
       <View style={[styles.header, s.flexRow, s.alignItemsCenter, s.justifyContentBetween, isBW && { paddingTop: 12, paddingBottom: 22 }]}>
-        <View style={[s.flexRow, s.alignItemsCenter]}>
+        <View style={[s.flexRow, s.alignItemsCenter, { flexShrink: 1, marginRight: 12 }]}>
           <Ionicons name="musical-notes" size={isBW ? 32 : 28} color={colors.textPrimary} style={styles.headerIcon} />
           <Text
             style={[
@@ -240,8 +232,8 @@ export default function LibraryPage() {
               {
                 fontFamily: fonts.familyBold,
                 color: colors.textPrimary,
-                fontSize: isBW ? 34 : 28,
-                letterSpacing: isBW ? 1.2 : 0,
+                fontSize: isBW ? 29 : 28,
+                letterSpacing: isBW ? 0.2 : 0,
                 fontWeight: isBW ? undefined : '700',
               },
             ]}
@@ -260,10 +252,10 @@ export default function LibraryPage() {
             ]}
             onPress={() => setThemeMenuVisible((prev) => !prev)}
             activeOpacity={0.7}
-            accessibilityLabel={`Current theme: ${themeMode === 'custom' ? 'Custom' : themeMode === 'bw' ? 'B&W' : 'Classic'}. Tap to choose theme.`}
+            accessibilityLabel={`Current theme: ${themeMode === 'bw' ? 'BW' : 'Classic'}. Tap to choose theme.`}
           >
             <Ionicons
-              name={themeMode === 'custom' ? 'sparkles-outline' : themeMode === 'bw' ? 'contrast' : 'color-palette-outline'}
+              name={themeMode === 'bw' ? 'contrast' : 'color-palette-outline'}
               size={isBW ? 16 : 14}
               color={colors.textPrimary}
               style={{ marginRight: 6 }}
@@ -274,13 +266,13 @@ export default function LibraryPage() {
                 {
                   fontFamily: fonts.familyBold,
                   color: colors.textPrimary,
-                  fontSize: isBW ? 13 : 11,
-                  letterSpacing: isBW ? 1.2 : 0.8,
+                  fontSize: isBW ? 11 : 11,
+                  letterSpacing: isBW ? 0.2 : 0.8,
                   fontWeight: isBW ? undefined : '700',
                 },
               ]}
             >
-              {themeMode === 'custom' ? 'CUSTOM' : themeMode === 'bw' ? 'B&W' : 'COLOR'}
+              {themeMode === 'bw' ? 'BW' : 'COLOR'}
             </Text>
             <Ionicons
               name="chevron-down"
@@ -329,8 +321,8 @@ export default function LibraryPage() {
                         {
                           fontFamily: fonts.familyBold,
                           color: isSelected ? colors.primary : colors.textPrimary,
-                          fontSize: isBW ? 15 : 13,
-                          letterSpacing: isBW ? 0.8 : 0,
+                          fontSize: isBW ? 13 : 13,
+                          letterSpacing: isBW ? 0.2 : 0,
                           fontWeight: isBW ? undefined : '600',
                         },
                       ]}
@@ -372,54 +364,44 @@ export default function LibraryPage() {
             s.alignItemsCenter,
             s.justifyContentCenter,
             { backgroundColor: colors.surface, borderColor: colors.border },
-            isCustom ? styles.ctaCardArtworkBW : (isBW ? { paddingVertical: 12, paddingHorizontal: 12 } : s.p3),
+            isBW ? { paddingVertical: 12, paddingHorizontal: 12 } : s.p3,
           ]}
           activeOpacity={0.7}
           onPress={() => router.push('/(tabs)/import')}
           accessibilityLabel="Import Songs"
         >
-          {isCustom ? (
-            <Image
-              source={require('../../assets/import-icon.png')}
-              style={styles.ctaImportImageBWFull}
-              resizeMode="cover"
-            />
-          ) : (
-            <>
-              <View style={[styles.ctaIconContainer, s.roundedCircle, s.alignItemsCenter, s.justifyContentCenter, s.mb2, { backgroundColor: colors.cardIconBg }]}>
-                <Ionicons name="cloud-upload" size={24} color={colors.textPrimary} />
-              </View>
-              <Text
-                style={[
-                  styles.ctaTitle,
-                  s.mb1,
-                  {
-                    fontFamily: fonts.familyBold,
-                    color: colors.textPrimary,
-                    fontSize: isBW ? 19 : 15,
-                    letterSpacing: isBW ? 1 : 0,
-                    fontWeight: isBW ? undefined : '600',
-                    marginBottom: isBW ? 4 : 2,
-                  },
-                ]}
-              >
-                Import Songs
-              </Text>
-              <Text
-                style={[
-                  styles.ctaSubtitle,
-                  {
-                    fontFamily: fonts.family,
-                    color: colors.textMuted,
-                    fontSize: isBW ? 15 : 12,
-                    letterSpacing: isBW ? 0.5 : 0,
-                  },
-                ]}
-              >
-                Add from local storage
-              </Text>
-            </>
-          )}
+          <View style={[styles.ctaIconContainer, s.roundedCircle, s.alignItemsCenter, s.justifyContentCenter, s.mb2, { backgroundColor: colors.cardIconBg }]}>
+            <Ionicons name="cloud-upload" size={24} color={colors.textPrimary} />
+          </View>
+          <Text
+            style={[
+              styles.ctaTitle,
+              s.mb1,
+              {
+                fontFamily: fonts.familyBold,
+                color: colors.textPrimary,
+                fontSize: isBW ? 16 : 15,
+                letterSpacing: isBW ? 0.2 : 0,
+                fontWeight: isBW ? undefined : '600',
+                marginBottom: isBW ? 4 : 2,
+              },
+            ]}
+          >
+            Import Songs
+          </Text>
+          <Text
+            style={[
+              styles.ctaSubtitle,
+              {
+                fontFamily: fonts.family,
+                color: colors.textMuted,
+                fontSize: isBW ? 13 : 12,
+                letterSpacing: isBW ? 0.2 : 0,
+              },
+            ]}
+          >
+            Add from local storage
+          </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -430,54 +412,44 @@ export default function LibraryPage() {
             s.alignItemsCenter,
             s.justifyContentCenter,
             { backgroundColor: colors.surface, borderColor: colors.border },
-            isCustom ? styles.ctaCardArtworkBW : (isBW ? { paddingVertical: 12, paddingHorizontal: 12 } : s.p3),
+            isBW ? { paddingVertical: 12, paddingHorizontal: 12 } : s.p3,
           ]}
           activeOpacity={0.7}
           onPress={() => router.push('/(tabs)/liked')}
           accessibilityLabel="Liked Songs"
         >
-          {isCustom ? (
-            <Image
-              source={require('../../assets/liked-icon.png')}
-              style={styles.ctaLikedImageBWFull}
-              resizeMode="cover"
-            />
-          ) : (
-            <>
-              <View style={[styles.ctaIconContainer, s.roundedCircle, s.alignItemsCenter, s.justifyContentCenter, s.mb2, { backgroundColor: colors.cardIconLikedBg }]}>
-                <Ionicons name="heart" size={24} color={isBW ? colors.textPrimary : '#ffffff'} />
-              </View>
-              <Text
-                style={[
-                  styles.ctaTitle,
-                  s.mb1,
-                  {
-                    fontFamily: fonts.familyBold,
-                    color: colors.textPrimary,
-                    fontSize: isBW ? 19 : 15,
-                    letterSpacing: isBW ? 1 : 0,
-                    fontWeight: isBW ? undefined : '600',
-                    marginBottom: isBW ? 4 : 2,
-                  },
-                ]}
-              >
-                Liked Songs
-              </Text>
-              <Text
-                style={[
-                  styles.ctaSubtitle,
-                  {
-                    fontFamily: fonts.family,
-                    color: colors.textMuted,
-                    fontSize: isBW ? 15 : 12,
-                    letterSpacing: isBW ? 0.5 : 0,
-                  },
-                ]}
-              >
-                View favorites →
-              </Text>
-            </>
-          )}
+          <View style={[styles.ctaIconContainer, s.roundedCircle, s.alignItemsCenter, s.justifyContentCenter, s.mb2, { backgroundColor: colors.cardIconLikedBg }]}>
+            <Ionicons name="heart" size={24} color={isBW ? colors.textPrimary : '#ffffff'} />
+          </View>
+          <Text
+            style={[
+              styles.ctaTitle,
+              s.mb1,
+              {
+                fontFamily: fonts.familyBold,
+                color: colors.textPrimary,
+                fontSize: isBW ? 16 : 15,
+                letterSpacing: isBW ? 0.2 : 0,
+                fontWeight: isBW ? undefined : '600',
+                marginBottom: isBW ? 4 : 2,
+              },
+            ]}
+          >
+            Liked Songs
+          </Text>
+          <Text
+            style={[
+              styles.ctaSubtitle,
+              {
+                fontFamily: fonts.family,
+                color: colors.textMuted,
+                fontSize: isBW ? 13 : 12,
+                letterSpacing: isBW ? 0.2 : 0,
+              },
+            ]}
+          >
+            View favorites →
+          </Text>
         </TouchableOpacity>
       </View>
 
@@ -507,8 +479,8 @@ export default function LibraryPage() {
                 {
                   fontFamily: fonts.familyBold,
                   color: colors.textPrimary,
-                  fontSize: isBW ? 19 : 15,
-                  letterSpacing: isBW ? 1 : 0,
+                  fontSize: isBW ? 16 : 15,
+                  letterSpacing: isBW ? 0.2 : 0,
                   fontWeight: isBW ? undefined : '600',
                   marginBottom: isBW ? 4 : 2,
                 },
@@ -522,8 +494,8 @@ export default function LibraryPage() {
                 {
                   fontFamily: fonts.family,
                   color: colors.textMuted,
-                  fontSize: isBW ? 15 : 12,
-                  letterSpacing: isBW ? 0.5 : 0,
+                  fontSize: isBW ? 13 : 12,
+                  letterSpacing: isBW ? 0.2 : 0,
                 },
               ]}
             >
@@ -554,8 +526,8 @@ export default function LibraryPage() {
                 {
                   fontFamily: fonts.familyBold,
                   color: colors.textPrimary,
-                  fontSize: isBW ? 19 : 15,
-                  letterSpacing: isBW ? 1 : 0,
+                  fontSize: isBW ? 16 : 15,
+                  letterSpacing: isBW ? 0.2 : 0,
                   fontWeight: isBW ? undefined : '600',
                   marginBottom: isBW ? 4 : 2,
                 },
@@ -569,8 +541,8 @@ export default function LibraryPage() {
                 {
                   fontFamily: fonts.family,
                   color: colors.textMuted,
-                  fontSize: isBW ? 15 : 12,
-                  letterSpacing: isBW ? 0.5 : 0,
+                  fontSize: isBW ? 13 : 12,
+                  letterSpacing: isBW ? 0.2 : 0,
                 },
               ]}
             >
@@ -623,6 +595,7 @@ const styles = StyleSheet.create({
   },
   headerIcon: { marginRight: 12 },
   headerTitle: {
+    flexShrink: 1,
     fontSize: 28,
     fontFamily: 'Inter-Bold',
     fontWeight: '700',
@@ -647,7 +620,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
     borderWidth: 1,
     borderColor: Colors.border,
-    height: 128,
+    minHeight: 128,
   },
   ctaIconContainer: {
     width: 44,
@@ -656,23 +629,6 @@ const styles = StyleSheet.create({
   },
   ctaIconLiked: {
     backgroundColor: 'rgba(220, 53, 69, 0.15)',
-  },
-  ctaCardArtworkBW: {
-    padding: 0,
-    overflow: 'hidden',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  // Custom Import Artwork Tile - Latest
-  ctaImportImageBWFull: {
-    width: '112%',
-    height: '100%',
-    transform: [{ translateX: -12 }],
-  },
-  ctaLikedImageBWFull: {
-    width: '112%',
-    height: '100%',
-    transform: [{ translateX: -12 }],
   },
   themeDropdownWrapper: {
     position: 'relative',
@@ -713,11 +669,13 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   ctaTitle: {
+    textAlign: 'center',
     fontSize: 15,
     fontFamily: 'Inter-Bold',
     fontWeight: '600',
   },
   ctaSubtitle: {
+    textAlign: 'center',
     fontSize: 12,
     fontFamily: 'Inter',
   },
@@ -788,9 +746,5 @@ const styles = StyleSheet.create({
     minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  customHeartIconSmall: {
-    width: 20,
-    height: 22,
   },
 });

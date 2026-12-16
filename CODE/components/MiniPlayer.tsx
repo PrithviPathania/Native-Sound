@@ -61,8 +61,8 @@ export default function MiniPlayer() {
               {
                 fontFamily: fonts.familyBold,
                 color: colors.textPrimary,
-                fontSize: isBW ? 16 : 14,
-                letterSpacing: isBW ? 0.5 : 0,
+                fontSize: isBW ? 14 : 14,
+                letterSpacing: isBW ? 0.2 : 0,
                 fontWeight: isBW ? undefined : '600',
               },
             ]}
@@ -76,8 +76,8 @@ export default function MiniPlayer() {
               {
                 fontFamily: fonts.family,
                 color: colors.textMuted,
-                fontSize: isBW ? 14 : 12,
-                letterSpacing: isBW ? 0.5 : 0,
+                fontSize: isBW ? 12 : 12,
+                letterSpacing: isBW ? 0.2 : 0,
               },
             ]}
             numberOfLines={1}
