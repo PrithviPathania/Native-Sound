@@ -427,7 +427,7 @@ export default function PlayerScreen() {
           accessibilityLabel="Close player"
           style={s.alignItemsCenter}
         >
-          <Ionicons name="chevron-down" size={24} color="#ffffff" />
+          <Ionicons name="chevron-down" size={24} color={colors.iconColor} />
           <Text
             style={[
               styles.dismissLabel,
@@ -436,8 +436,8 @@ export default function PlayerScreen() {
                 fontFamily: fonts.family,
                 color: colors.textMuted,
                 fontSize: isBW ? 11 : 12,
-                letterSpacing: isBW ? 0.2 : 1.5,
-                fontWeight: isBW ? undefined : 'normal',
+                letterSpacing: fonts.disableSyntheticBold ? Math.max(0.2, fonts.letterSpacing) : 1.5,
+                fontWeight: fonts.disableSyntheticBold ? undefined : 'normal',
               },
             ]}
           >
@@ -469,7 +469,7 @@ export default function PlayerScreen() {
               {currentTrack?.artworkUri ? (
                 <Image source={{ uri: currentTrack.artworkUri }} style={styles.minimizedArtImage} />
               ) : (
-                <Ionicons name="musical-notes" size={20} color="#ffffff" />
+                <Ionicons name="musical-notes" size={20} color={colors.iconColor} />
               )}
             </View>
             <View style={s.flex1}>
@@ -479,9 +479,10 @@ export default function PlayerScreen() {
                   {
                     fontFamily: fonts.familyBold,
                     color: colors.textPrimary,
-                    fontSize: isBW ? 15 : 15,
-                    letterSpacing: isBW ? 0.2 : 0,
-                    fontWeight: isBW ? undefined : '700',
+                    fontSize: 15,
+                    lineHeight: Math.round(15 * fonts.lineHeightMultiplier),
+                    letterSpacing: fonts.letterSpacing,
+                    fontWeight: fonts.disableSyntheticBold ? undefined : '700',
                   },
                 ]}
                 numberOfLines={1}
@@ -494,8 +495,9 @@ export default function PlayerScreen() {
                   {
                     fontFamily: fonts.family,
                     color: colors.textMuted,
-                    fontSize: isBW ? 13 : 13,
-                    letterSpacing: isBW ? 0.2 : 0,
+                    fontSize: 13,
+                    lineHeight: Math.round(13 * fonts.lineHeightMultiplier),
+                    letterSpacing: fonts.letterSpacing,
                   },
                 ]}
                 numberOfLines={1}
@@ -512,7 +514,7 @@ export default function PlayerScreen() {
               <Ionicons
                 name={isLiked ? 'heart' : 'heart-outline'}
                 size={20}
-                color={isLiked ? colors.danger : '#ffffff'}
+                color={isLiked ? colors.danger : colors.iconColor}
               />
             </TouchableOpacity>
           </View>
@@ -527,8 +529,9 @@ export default function PlayerScreen() {
                     fontFamily: fonts.familyBold,
                     color: colors.textPrimary,
                     fontSize: isBW ? 17 : 16,
-                    letterSpacing: isBW ? 0.2 : 0,
-                    fontWeight: isBW ? undefined : '700',
+                    lineHeight: Math.round((isBW ? 17 : 16) * fonts.lineHeightMultiplier),
+                    letterSpacing: fonts.letterSpacing,
+                    fontWeight: fonts.disableSyntheticBold ? undefined : '700',
                   },
                 ]}
               >
@@ -540,24 +543,24 @@ export default function PlayerScreen() {
                   {
                     fontFamily: fonts.family,
                     color: colors.textMuted,
-                    fontSize: isBW ? 12 : 12,
-                    letterSpacing: isBW ? 0.2 : 0,
+                    fontSize: 12,
+                    letterSpacing: fonts.letterSpacing,
                   },
                 ]}
               >
                 {getQueueSubtitle()}
               </Text>
             </View>
-            <View style={[styles.queueBadge, { backgroundColor: colors.activeRowBg, borderColor: isBW ? 'rgba(255, 255, 255, 0.3)' : 'rgba(13, 110, 253, 0.3)' }]}>
+            <View style={[styles.queueBadge, { backgroundColor: colors.badgeBg, borderColor: colors.badgeBorder }]}>
               <Text
                 style={[
                   styles.queueBadgeText,
                   {
-                    color: colors.primary,
+                    color: colors.badgeText,
                     fontFamily: fonts.familyBold,
-                    fontSize: isBW ? 11 : 11,
-                    letterSpacing: isBW ? 0.2 : 0,
-                    fontWeight: isBW ? undefined : '600',
+                    fontSize: 11,
+                    letterSpacing: fonts.letterSpacing,
+                    fontWeight: fonts.disableSyntheticBold ? undefined : '600',
                   },
                 ]}
               >
@@ -592,11 +595,11 @@ export default function PlayerScreen() {
           {...swipePanResponder.panHandlers}
         >
           {/* Standard View: Large Album Art */}
-          <View style={[styles.albumArt, s.alignItemsCenter, s.justifyContentCenter, s.alignSelfCenter]}>
+          <View style={[styles.albumArt, s.alignItemsCenter, s.justifyContentCenter, s.alignSelfCenter, { backgroundColor: colors.background, borderColor: colors.border }]}>
             {currentTrack?.artworkUri ? (
               <Image source={{ uri: currentTrack.artworkUri }} style={styles.albumArtImage} />
             ) : (
-              <Ionicons name="musical-notes" size={72} color="#ffffff" />
+              <Ionicons name="musical-notes" size={72} color={colors.iconColor} />
             )}
           </View>
 
@@ -610,8 +613,9 @@ export default function PlayerScreen() {
                   color: colors.textPrimary,
                   textAlign: 'center',
                   fontSize: isBW ? 24 : 22,
-                  letterSpacing: isBW ? 0.2 : 0,
-                  fontWeight: isBW ? undefined : '700',
+                  lineHeight: Math.round((isBW ? 24 : 22) * fonts.lineHeightMultiplier),
+                  letterSpacing: fonts.letterSpacing,
+                  fontWeight: fonts.disableSyntheticBold ? undefined : '700',
                   marginBottom: isBW ? 8 : 6,
                 },
               ]}
@@ -627,7 +631,8 @@ export default function PlayerScreen() {
                   color: colors.textMuted,
                   textAlign: 'center',
                   fontSize: isBW ? 15 : 16,
-                  letterSpacing: isBW ? 0.2 : 0,
+                  lineHeight: Math.round((isBW ? 15 : 16) * fonts.lineHeightMultiplier),
+                  letterSpacing: fonts.letterSpacing,
                 },
               ]}
             >
@@ -650,8 +655,8 @@ export default function PlayerScreen() {
             thumbColor={colors.primary}
           />
           <View style={[s.flexRow, s.justifyContentBetween, s.alignItemsCenter, s.mt1]}>
-            <Text style={[styles.timeText, { fontFamily: fonts.family, color: colors.textMuted, fontSize: isBW ? 12 : 12, letterSpacing: isBW ? 0.2 : 0 }]}>{formatTime(displayedTime)}</Text>
-            <Text style={[styles.timeText, { fontFamily: fonts.family, color: colors.textMuted, fontSize: isBW ? 12 : 12, letterSpacing: isBW ? 0.2 : 0 }]}>-{formatTime(displayedRemaining)}</Text>
+            <Text style={[styles.timeText, { fontFamily: fonts.family, color: colors.textMuted, fontSize: 12, letterSpacing: fonts.letterSpacing }]}>{formatTime(displayedTime)}</Text>
+            <Text style={[styles.timeText, { fontFamily: fonts.family, color: colors.textMuted, fontSize: 12, letterSpacing: fonts.letterSpacing }]}>-{formatTime(displayedRemaining)}</Text>
           </View>
         </View>
 
@@ -663,7 +668,7 @@ export default function PlayerScreen() {
             onPress={playPrevious}
             accessibilityLabel="Previous track"
           >
-            <Ionicons name="play-skip-back" size={26} color="#ffffff" />
+            <Ionicons name="play-skip-back" size={26} color={colors.iconColor} />
           </TouchableOpacity>
 
           {/* Play / Pause button */}
@@ -674,7 +679,7 @@ export default function PlayerScreen() {
             activeOpacity={0.8}
             accessibilityLabel={isPlaying ? 'Pause' : 'Play'}
           >
-            <Ionicons name={isPlaying ? 'pause' : 'play'} size={30} color={isBW ? '#000000' : '#ffffff'} />
+            <Ionicons name={isPlaying ? 'pause' : 'play'} size={30} color={colors.onPrimary} />
           </TouchableOpacity>
 
           {/* Next track */}
@@ -683,7 +688,7 @@ export default function PlayerScreen() {
             onPress={playNext}
             accessibilityLabel="Next track"
           >
-            <Ionicons name="play-skip-forward" size={26} color="#ffffff" />
+            <Ionicons name="play-skip-forward" size={26} color={colors.iconColor} />
           </TouchableOpacity>
         </View>
 
@@ -703,7 +708,7 @@ export default function PlayerScreen() {
             <Ionicons
               name="shuffle"
               size={22}
-              color={isShuffled ? colors.primary : '#ffffff'}
+              color={isShuffled ? colors.primary : colors.iconColor}
             />
           </TouchableOpacity>
 
@@ -717,7 +722,7 @@ export default function PlayerScreen() {
             <Ionicons
               name={isLiked ? 'heart' : 'heart-outline'}
               size={22}
-              color={isLiked ? colors.danger : '#ffffff'}
+              color={isLiked ? colors.danger : colors.iconColor}
             />
           </TouchableOpacity>
 
@@ -736,11 +741,11 @@ export default function PlayerScreen() {
             <Ionicons
               name="repeat"
               size={22}
-              color={repeatMode !== 'off' ? colors.primary : '#ffffff'}
+              color={repeatMode !== 'off' ? colors.primary : colors.iconColor}
             />
             {repeatMode === 'one' && (
               <View style={[styles.repeatBadge, { backgroundColor: colors.primary }]}>
-                <Text style={[styles.repeatBadgeText, { color: isBW ? '#000000' : '#ffffff', fontFamily: fonts.familyBold }]}>1</Text>
+                <Text style={[styles.repeatBadgeText, { color: colors.onPrimary, fontFamily: fonts.familyBold }]}>1</Text>
               </View>
             )}
           </TouchableOpacity>
@@ -759,14 +764,14 @@ export default function PlayerScreen() {
             <Ionicons
               name="list"
               size={22}
-              color={showQueue ? colors.primary : '#ffffff'}
+              color={showQueue ? colors.primary : colors.iconColor}
             />
           </TouchableOpacity>
         </View>
 
         {/* Bottom Volume Slider */}
         <View style={[styles.volumeRow, s.flexRow, s.alignItemsCenter, s.w100]}>
-          <Ionicons name="volume-low-outline" size={20} color="#ffffff" />
+          <Ionicons name="volume-low-outline" size={20} color={colors.iconColor} />
           <View style={s.flex1}>
             <Slider
               value={volume}
@@ -777,7 +782,7 @@ export default function PlayerScreen() {
               thumbColor={colors.textMuted}
             />
           </View>
-          <Ionicons name="volume-high-outline" size={20} color="#ffffff" />
+          <Ionicons name="volume-high-outline" size={20} color={colors.iconColor} />
         </View>
       </View>
     </Animated.View>

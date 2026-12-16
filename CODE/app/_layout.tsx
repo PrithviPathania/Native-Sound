@@ -44,11 +44,22 @@ function AppContent() {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     'Inter': Inter_400Regular,
     'Inter-Bold': Inter_700Bold,
     'Junge-Regular': require('../assets/fonts/Junge-Regular.ttf'),
+    'Cinzel': require('../assets/fonts/Cinzel-VariableFont_wght.ttf'),
+    'Special Elite': require('../assets/fonts/SpecialElite-Regular.ttf'),
+    'IM Fell English': require('../assets/fonts/IMFellEnglish-Regular.ttf'),
+    'Pirata One': require('../assets/fonts/PirataOne-Regular.ttf'),
+    'Syne': require('../assets/fonts/Syne-VariableFont_wght.ttf'),
   });
+
+  useEffect(() => {
+    if (fontError) {
+      console.warn('[RootLayout] Custom font loading failed, falling back to system font:', fontError);
+    }
+  }, [fontError]);
 
   // Initialise the SQLite database once when the app boots.
   useEffect(() => {
@@ -57,12 +68,12 @@ export default function RootLayout() {
     );
   }, []);
 
-  if (!fontsLoaded) {
+  if (!fontsLoaded && !fontError) {
     return null;
   }
 
   return (
-    <ThemeProvider>
+    <ThemeProvider fontsReady={fontsLoaded && !fontError}>
       <AudioProvider>
         <AppContent />
       </AudioProvider>

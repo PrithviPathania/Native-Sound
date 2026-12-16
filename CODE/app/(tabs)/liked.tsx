@@ -111,7 +111,7 @@ export default function LikedSongsPage() {
             <Ionicons
               name={isActive && isPlaying ? 'play' : 'musical-note'}
               size={20}
-              color={isActive ? colors.primary : '#ffffff'}
+              color={isActive ? colors.primary : colors.iconColor}
             />
           )}
         </View>
@@ -122,9 +122,10 @@ export default function LikedSongsPage() {
               {
                 fontFamily: fonts.familyBold,
                 color: isActive ? colors.primary : colors.textPrimary,
-                fontSize: isBW ? 16 : 16,
-                letterSpacing: isBW ? 0.2 : 0,
-                fontWeight: isBW ? undefined : '600',
+                fontSize: 16,
+                lineHeight: Math.round(16 * fonts.lineHeightMultiplier),
+                letterSpacing: fonts.letterSpacing,
+                fontWeight: fonts.disableSyntheticBold ? undefined : '600',
                 marginBottom: isBW ? 4 : 2,
               },
             ]}
@@ -139,7 +140,8 @@ export default function LikedSongsPage() {
                 fontFamily: fonts.family,
                 color: colors.textMuted,
                 fontSize: isBW ? 13 : 14,
-                letterSpacing: isBW ? 0.2 : 0,
+                lineHeight: Math.round((isBW ? 13 : 14) * fonts.lineHeightMultiplier),
+                letterSpacing: fonts.letterSpacing,
               },
             ]}
             numberOfLines={1}
@@ -154,7 +156,7 @@ export default function LikedSongsPage() {
               fontFamily: fonts.family,
               color: colors.textMuted,
               fontSize: isBW ? 13 : 12,
-              letterSpacing: isBW ? 0.2 : 0,
+              letterSpacing: fonts.letterSpacing,
               marginRight: isBW ? 10 : 8,
             },
           ]}
@@ -197,9 +199,9 @@ export default function LikedSongsPage() {
             {
               fontFamily: fonts.familyBold,
               color: colors.textPrimary,
-              fontSize: isBW ? 14 : 14,
-              letterSpacing: isBW ? 0.2 : 0,
-              fontWeight: isBW ? undefined : '600',
+              fontSize: 14,
+              letterSpacing: fonts.letterSpacing,
+              fontWeight: fonts.disableSyntheticBold ? undefined : '600',
             },
           ]}
         >
@@ -216,8 +218,9 @@ export default function LikedSongsPage() {
               fontFamily: fonts.familyBold,
               color: colors.textPrimary,
               fontSize: isBW ? 29 : 28,
-              letterSpacing: isBW ? 0.2 : 0,
-              fontWeight: isBW ? undefined : '700',
+              lineHeight: Math.round((isBW ? 29 : 28) * fonts.lineHeightMultiplier),
+              letterSpacing: fonts.letterSpacing,
+              fontWeight: fonts.disableSyntheticBold ? undefined : '700',
             },
           ]}
         >
@@ -239,10 +242,10 @@ export default function LikedSongsPage() {
               s.alignItemsCenter,
               s.justifyContentCenter,
               s.mb3,
-              { backgroundColor: colors.activeRowBg, borderColor: isBW ? 'rgba(255, 255, 255, 0.3)' : 'rgba(220, 53, 69, 0.3)' },
+              { backgroundColor: colors.cardIconLikedBg, borderColor: colors.badgeBorder },
             ]}
           >
-            <Ionicons name="heart" size={32} color={colors.danger} />
+            <Ionicons name="heart" size={32} color={colors.cardIconLikedColor} />
           </View>
           <Text
             style={[
@@ -250,9 +253,10 @@ export default function LikedSongsPage() {
               {
                 fontFamily: fonts.familyBold,
                 color: colors.textPrimary,
-                fontSize: isBW ? 20 : 20,
-                letterSpacing: isBW ? 0.2 : 0,
-                fontWeight: isBW ? undefined : '600',
+                fontSize: 20,
+                lineHeight: Math.round(20 * fonts.lineHeightMultiplier),
+                letterSpacing: fonts.letterSpacing,
+                fontWeight: fonts.disableSyntheticBold ? undefined : '600',
               },
               s.mb1,
             ]}
@@ -265,8 +269,9 @@ export default function LikedSongsPage() {
               {
                 fontFamily: fonts.family,
                 color: colors.textMuted,
-                fontSize: isBW ? 14 : 14,
-                letterSpacing: isBW ? 0.2 : 0,
+                fontSize: 14,
+                lineHeight: Math.round(14 * fonts.lineHeightMultiplier),
+                letterSpacing: fonts.letterSpacing,
               },
             ]}
           >

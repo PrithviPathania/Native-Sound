@@ -13,7 +13,12 @@
         "expo-font",
         {
           "fonts": [
-            "./assets/fonts/Junge-Regular.ttf"
+            "./assets/fonts/Junge-Regular.ttf",
+            "./assets/fonts/Cinzel-VariableFont_wght.ttf",
+            "./assets/fonts/SpecialElite-Regular.ttf",
+            "./assets/fonts/IMFellEnglish-Regular.ttf",
+            "./assets/fonts/PirataOne-Regular.ttf",
+            "./assets/fonts/Syne-VariableFont_wght.ttf"
           ]
         }
       ],

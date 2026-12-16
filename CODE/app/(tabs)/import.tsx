@@ -74,9 +74,9 @@ export default function ImportPage() {
             {
               fontFamily: fonts.familyBold,
               color: colors.textPrimary,
-              fontSize: isBW ? 14 : 14,
-              letterSpacing: isBW ? 0.2 : 0,
-              fontWeight: isBW ? undefined : '600',
+              fontSize: 14,
+              letterSpacing: fonts.letterSpacing,
+              fontWeight: fonts.disableSyntheticBold ? undefined : '600',
             },
           ]}
         >
@@ -93,8 +93,9 @@ export default function ImportPage() {
               fontFamily: fonts.familyBold,
               color: colors.textPrimary,
               fontSize: isBW ? 29 : 28,
-              letterSpacing: isBW ? 0.2 : 0,
-              fontWeight: isBW ? undefined : '700',
+              lineHeight: Math.round((isBW ? 29 : 28) * fonts.lineHeightMultiplier),
+              letterSpacing: fonts.letterSpacing,
+              fontWeight: fonts.disableSyntheticBold ? undefined : '700',
             },
             s.mt1,
             s.mb1,
@@ -109,8 +110,9 @@ export default function ImportPage() {
           {
             fontFamily: fonts.family,
             color: colors.textMuted,
-            fontSize: isBW ? 14 : 14,
-            letterSpacing: isBW ? 0.2 : 0,
+            fontSize: 14,
+            lineHeight: Math.round(14 * fonts.lineHeightMultiplier),
+            letterSpacing: fonts.letterSpacing,
           },
           isBW ? { marginBottom: 20 } : s.mb4,
         ]}
@@ -133,9 +135,10 @@ export default function ImportPage() {
               {
                 fontFamily: fonts.familyBold,
                 color: colors.textPrimary,
-                fontSize: isBW ? 20 : 20,
-                letterSpacing: isBW ? 0.2 : 0,
-                fontWeight: isBW ? undefined : '600',
+                fontSize: 20,
+                lineHeight: Math.round(20 * fonts.lineHeightMultiplier),
+                letterSpacing: fonts.letterSpacing,
+                fontWeight: fonts.disableSyntheticBold ? undefined : '600',
               },
               s.mb1,
             ]}
@@ -148,8 +151,9 @@ export default function ImportPage() {
               {
                 fontFamily: fonts.family,
                 color: colors.textMuted,
-                fontSize: isBW ? 13 : 13,
-                letterSpacing: isBW ? 0.2 : 0,
+                fontSize: 13,
+                lineHeight: Math.round(13 * fonts.lineHeightMultiplier),
+                letterSpacing: fonts.letterSpacing,
               },
               isBW ? { marginBottom: 20 } : s.mb4,
             ]}
@@ -172,17 +176,17 @@ export default function ImportPage() {
             disabled={importing}
           >
             {importing ? (
-              <ActivityIndicator color={isBW ? '#000000' : '#ffffff'} />
+              <ActivityIndicator color={colors.onPrimary} />
             ) : (
               <Text
                 style={[
                   styles.browseButtonText,
                   {
                     fontFamily: fonts.familyBold,
-                    color: isBW ? '#000000' : '#ffffff',
+                    color: colors.onPrimary,
                     fontSize: isBW ? 15 : 16,
-                    letterSpacing: isBW ? 0.2 : 0,
-                    fontWeight: isBW ? undefined : '600',
+                    letterSpacing: fonts.letterSpacing,
+                    fontWeight: fonts.disableSyntheticBold ? undefined : '600',
                   },
                 ]}
               >
@@ -201,9 +205,9 @@ export default function ImportPage() {
             {
               fontFamily: fonts.family,
               color: colors.textMuted,
-              fontSize: isBW ? 13 : 13,
-              lineHeight: isBW ? 22 : 20,
-              letterSpacing: isBW ? 0.2 : 0,
+              fontSize: 13,
+              lineHeight: Math.max(20, Math.round(13 * fonts.lineHeightMultiplier * 1.2)),
+              letterSpacing: fonts.letterSpacing,
             },
           ]}
         >

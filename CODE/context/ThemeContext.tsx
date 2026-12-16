@@ -1,5 +1,5 @@
 // Native Sound — Theme Context (context/ThemeContext.tsx)
-// Provides dynamic theme management, instant reactive styling, and SQLite persistence.
+// Provides dynamic theme management, instant reactive styling, font fallback safety, and SQLite persistence.
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import {
@@ -8,8 +8,8 @@ import {
   type ThemeColors,
   type ThemeTypography,
   DefaultTheme,
-  BWTheme,
   Themes,
+  isValidThemeMode,
 } from '../constants/theme';
 import { getSetting, setSetting } from '../services/database';
 
@@ -19,13 +19,19 @@ interface ThemeContextValue {
   colors: ThemeColors;
   fonts: ThemeTypography;
   isBW: boolean;
+  fontsReady: boolean;
   setThemeMode: (mode: ThemeMode) => Promise<void>;
   toggleTheme: () => Promise<void>;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
+interface ThemeProviderProps {
+  children: React.ReactNode;
+  fontsReady?: boolean;
+}
+
+export function ThemeProvider({ children, fontsReady = true }: ThemeProviderProps) {
   const [themeMode, setMode] = useState<ThemeMode>('default');
   const userChangedRef = React.useRef(false);
 
@@ -37,9 +43,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         if (
           !cancelled &&
           !userChangedRef.current &&
-          (savedMode === 'default' || savedMode === 'bw')
+          isValidThemeMode(savedMode)
         ) {
-          setMode(savedMode as ThemeMode);
+          setMode(savedMode);
         }
       })
       .catch((err) => console.warn('[ThemeContext] Error loading theme setting:', err));
@@ -49,10 +55,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const setThemeMode = useCallback(async (mode: ThemeMode) => {
+    const safeMode: ThemeMode = isValidThemeMode(mode) ? mode : 'default';
     userChangedRef.current = true;
-    setMode(mode);
+    setMode(safeMode);
     try {
-      await setSetting('theme', mode);
+      await setSetting('theme', safeMode);
     } catch (err) {
       console.warn('[ThemeContext] Failed to persist theme:', err);
     }
@@ -71,17 +78,33 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const activeTheme = useMemo(() => Themes[themeMode] ?? DefaultTheme, [themeMode]);
 
+  // Gracefully fall back to the default system font when custom fonts fail to load
+  const resolvedFonts = useMemo<ThemeTypography>(() => {
+    if (fontsReady) {
+      return activeTheme.fonts;
+    }
+    return {
+      ...activeTheme.fonts,
+      family: undefined,
+      familyBold: undefined,
+      fontFamily: undefined,
+      fontFamilyBold: undefined,
+      disableSyntheticBold: false,
+    };
+  }, [activeTheme.fonts, fontsReady]);
+
   const value = useMemo<ThemeContextValue>(
     () => ({
       theme: activeTheme,
       themeMode,
       colors: activeTheme.colors,
-      fonts: activeTheme.fonts,
+      fonts: resolvedFonts,
       isBW: themeMode === 'bw',
+      fontsReady,
       setThemeMode,
       toggleTheme,
     }),
-    [activeTheme, themeMode, setThemeMode, toggleTheme]
+    [activeTheme, themeMode, resolvedFonts, fontsReady, setThemeMode, toggleTheme]
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
@@ -97,6 +120,7 @@ export function useTheme(): ThemeContextValue {
       colors: DefaultTheme.colors,
       fonts: DefaultTheme.fonts,
       isBW: false,
+      fontsReady: true,
       setThemeMode: async () => {},
       toggleTheme: async () => {},
     };

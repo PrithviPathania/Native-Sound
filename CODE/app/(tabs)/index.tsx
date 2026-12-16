@@ -29,8 +29,9 @@ export function formatDuration(seconds?: number): string {
 export default function LibraryPage() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { colors, fonts, isBW, themeMode, setThemeMode, toggleTheme } = useTheme();
+  const { theme, colors, fonts, isBW, themeMode, setThemeMode } = useTheme();
   const [themeMenuVisible, setThemeMenuVisible] = useState(false);
+  const activeThemeOption = THEME_OPTIONS.find((opt) => opt.key === themeMode) ?? THEME_OPTIONS[0];
   const {
     playTrack,
     currentTrack,
@@ -129,7 +130,7 @@ export default function LibraryPage() {
             <Ionicons
               name={isActive && isPlaying ? 'play' : 'musical-note'}
               size={20}
-              color={colors.textPrimary}
+              color={colors.iconColor}
             />
           )}
         </View>
@@ -142,9 +143,10 @@ export default function LibraryPage() {
               {
                 fontFamily: fonts.familyBold,
                 color: colors.textPrimary,
-                fontSize: isBW ? 16 : 16,
-                letterSpacing: isBW ? 0.2 : 0,
-                fontWeight: isBW ? undefined : '600',
+                fontSize: 16,
+                lineHeight: Math.round(16 * fonts.lineHeightMultiplier),
+                letterSpacing: fonts.letterSpacing,
+                fontWeight: fonts.disableSyntheticBold ? undefined : '600',
                 marginBottom: isBW ? 4 : 2,
               },
               isActive && { color: colors.primary },
@@ -160,7 +162,8 @@ export default function LibraryPage() {
                 fontFamily: fonts.family,
                 color: colors.textMuted,
                 fontSize: isBW ? 13 : 14,
-                letterSpacing: isBW ? 0.2 : 0,
+                lineHeight: Math.round((isBW ? 13 : 14) * fonts.lineHeightMultiplier),
+                letterSpacing: fonts.letterSpacing,
               },
             ]}
             numberOfLines={1}
@@ -177,7 +180,7 @@ export default function LibraryPage() {
               fontFamily: fonts.family,
               color: colors.textMuted,
               fontSize: isBW ? 13 : 12,
-              letterSpacing: isBW ? 0.2 : 0,
+              letterSpacing: fonts.letterSpacing,
               marginRight: isBW ? 10 : 8,
             },
           ]}
@@ -199,7 +202,7 @@ export default function LibraryPage() {
           <Ionicons
             name={isLiked ? 'heart' : 'heart-outline'}
             size={20}
-            color={isLiked ? colors.danger : colors.textMuted}
+            color={isLiked ? colors.danger : colors.heartOutlineColor}
           />
         </TouchableOpacity>
 
@@ -214,7 +217,7 @@ export default function LibraryPage() {
           accessibilityLabel="Remove track"
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         >
-          <Ionicons name="trash-outline" size={20} color={colors.textMuted} />
+          <Ionicons name="trash-outline" size={20} color={colors.trashIconColor} />
         </TouchableOpacity>
       </TouchableOpacity>
     );
@@ -225,7 +228,7 @@ export default function LibraryPage() {
       {/* Header with Theme Switcher */}
       <View style={[styles.header, s.flexRow, s.alignItemsCenter, s.justifyContentBetween, isBW && { paddingTop: 12, paddingBottom: 22 }]}>
         <View style={[s.flexRow, s.alignItemsCenter, { flexShrink: 1, marginRight: 12 }]}>
-          <Ionicons name="musical-notes" size={isBW ? 32 : 28} color={colors.textPrimary} style={styles.headerIcon} />
+          <Ionicons name="musical-notes" size={isBW ? 32 : 28} color={colors.headerIconColor} style={styles.headerIcon} />
           <Text
             style={[
               styles.headerTitle,
@@ -233,10 +236,12 @@ export default function LibraryPage() {
                 fontFamily: fonts.familyBold,
                 color: colors.textPrimary,
                 fontSize: isBW ? 29 : 28,
-                letterSpacing: isBW ? 0.2 : 0,
-                fontWeight: isBW ? undefined : '700',
+                lineHeight: Math.round((isBW ? 29 : 28) * fonts.lineHeightMultiplier),
+                letterSpacing: fonts.letterSpacing,
+                fontWeight: fonts.disableSyntheticBold ? undefined : '700',
               },
             ]}
+            numberOfLines={1}
           >
             Your Library
           </Text>
@@ -247,17 +252,17 @@ export default function LibraryPage() {
           <TouchableOpacity
             style={[
               styles.themePill,
-              { borderColor: colors.border, backgroundColor: colors.surface },
+              { borderColor: colors.dropdownBorder, backgroundColor: colors.surface },
               isBW && { paddingHorizontal: 12, paddingVertical: 6 },
             ]}
             onPress={() => setThemeMenuVisible((prev) => !prev)}
             activeOpacity={0.7}
-            accessibilityLabel={`Current theme: ${themeMode === 'bw' ? 'BW' : 'Classic'}. Tap to choose theme.`}
+            accessibilityLabel={`Current theme: ${theme.displayName}. Tap to choose theme.`}
           >
             <Ionicons
-              name={themeMode === 'bw' ? 'contrast' : 'color-palette-outline'}
+              name={activeThemeOption.icon}
               size={isBW ? 16 : 14}
-              color={colors.textPrimary}
+              color={colors.dropdownIconColor}
               style={{ marginRight: 6 }}
             />
             <Text
@@ -266,13 +271,14 @@ export default function LibraryPage() {
                 {
                   fontFamily: fonts.familyBold,
                   color: colors.textPrimary,
-                  fontSize: isBW ? 11 : 11,
-                  letterSpacing: isBW ? 0.2 : 0.8,
-                  fontWeight: isBW ? undefined : '700',
+                  fontSize: 11,
+                  letterSpacing: fonts.disableSyntheticBold ? fonts.letterSpacing : 0.8,
+                  fontWeight: fonts.disableSyntheticBold ? undefined : '700',
                 },
               ]}
+              numberOfLines={1}
             >
-              {themeMode === 'bw' ? 'BW' : 'COLOR'}
+              {theme.pillLabel}
             </Text>
             <Ionicons
               name="chevron-down"
@@ -289,7 +295,7 @@ export default function LibraryPage() {
                 styles.dropdownMenu,
                 {
                   backgroundColor: colors.surface,
-                  borderColor: colors.border,
+                  borderColor: colors.dropdownBorder,
                 },
               ]}
             >
@@ -312,7 +318,7 @@ export default function LibraryPage() {
                     <Ionicons
                       name={opt.icon}
                       size={16}
-                      color={isSelected ? colors.primary : colors.textMuted}
+                      color={isSelected ? colors.primary : opt.accent}
                       style={{ marginRight: 10 }}
                     />
                     <Text
@@ -321,11 +327,12 @@ export default function LibraryPage() {
                         {
                           fontFamily: fonts.familyBold,
                           color: isSelected ? colors.primary : colors.textPrimary,
-                          fontSize: isBW ? 13 : 13,
-                          letterSpacing: isBW ? 0.2 : 0,
-                          fontWeight: isBW ? undefined : '600',
+                          fontSize: 13,
+                          letterSpacing: fonts.letterSpacing,
+                          fontWeight: fonts.disableSyntheticBold ? undefined : '600',
                         },
                       ]}
+                      numberOfLines={1}
                     >
                       {opt.label}
                     </Text>
@@ -371,7 +378,7 @@ export default function LibraryPage() {
           accessibilityLabel="Import Songs"
         >
           <View style={[styles.ctaIconContainer, s.roundedCircle, s.alignItemsCenter, s.justifyContentCenter, s.mb2, { backgroundColor: colors.cardIconBg }]}>
-            <Ionicons name="cloud-upload" size={24} color={colors.textPrimary} />
+            <Ionicons name="cloud-upload" size={24} color={colors.cardIconColor} />
           </View>
           <Text
             style={[
@@ -381,8 +388,9 @@ export default function LibraryPage() {
                 fontFamily: fonts.familyBold,
                 color: colors.textPrimary,
                 fontSize: isBW ? 16 : 15,
-                letterSpacing: isBW ? 0.2 : 0,
-                fontWeight: isBW ? undefined : '600',
+                lineHeight: Math.round((isBW ? 16 : 15) * fonts.lineHeightMultiplier),
+                letterSpacing: fonts.letterSpacing,
+                fontWeight: fonts.disableSyntheticBold ? undefined : '600',
                 marginBottom: isBW ? 4 : 2,
               },
             ]}
@@ -396,7 +404,8 @@ export default function LibraryPage() {
                 fontFamily: fonts.family,
                 color: colors.textMuted,
                 fontSize: isBW ? 13 : 12,
-                letterSpacing: isBW ? 0.2 : 0,
+                lineHeight: Math.round((isBW ? 13 : 12) * fonts.lineHeightMultiplier),
+                letterSpacing: fonts.letterSpacing,
               },
             ]}
           >
@@ -419,7 +428,7 @@ export default function LibraryPage() {
           accessibilityLabel="Liked Songs"
         >
           <View style={[styles.ctaIconContainer, s.roundedCircle, s.alignItemsCenter, s.justifyContentCenter, s.mb2, { backgroundColor: colors.cardIconLikedBg }]}>
-            <Ionicons name="heart" size={24} color={isBW ? colors.textPrimary : '#ffffff'} />
+            <Ionicons name="heart" size={24} color={colors.cardIconLikedColor} />
           </View>
           <Text
             style={[
@@ -429,8 +438,9 @@ export default function LibraryPage() {
                 fontFamily: fonts.familyBold,
                 color: colors.textPrimary,
                 fontSize: isBW ? 16 : 15,
-                letterSpacing: isBW ? 0.2 : 0,
-                fontWeight: isBW ? undefined : '600',
+                lineHeight: Math.round((isBW ? 16 : 15) * fonts.lineHeightMultiplier),
+                letterSpacing: fonts.letterSpacing,
+                fontWeight: fonts.disableSyntheticBold ? undefined : '600',
                 marginBottom: isBW ? 4 : 2,
               },
             ]}
@@ -444,7 +454,8 @@ export default function LibraryPage() {
                 fontFamily: fonts.family,
                 color: colors.textMuted,
                 fontSize: isBW ? 13 : 12,
-                letterSpacing: isBW ? 0.2 : 0,
+                lineHeight: Math.round((isBW ? 13 : 12) * fonts.lineHeightMultiplier),
+                letterSpacing: fonts.letterSpacing,
               },
             ]}
           >
@@ -470,7 +481,7 @@ export default function LibraryPage() {
             onPress={handlePlayAll}
           >
             <View style={[styles.ctaIconContainer, s.roundedCircle, s.alignItemsCenter, s.justifyContentCenter, s.mb2, { backgroundColor: colors.cardIconBg }]}>
-              <Ionicons name="play" size={24} color={colors.textPrimary} />
+              <Ionicons name="play" size={24} color={colors.cardIconColor} />
             </View>
             <Text
               style={[
@@ -480,8 +491,9 @@ export default function LibraryPage() {
                   fontFamily: fonts.familyBold,
                   color: colors.textPrimary,
                   fontSize: isBW ? 16 : 15,
-                  letterSpacing: isBW ? 0.2 : 0,
-                  fontWeight: isBW ? undefined : '600',
+                  lineHeight: Math.round((isBW ? 16 : 15) * fonts.lineHeightMultiplier),
+                  letterSpacing: fonts.letterSpacing,
+                  fontWeight: fonts.disableSyntheticBold ? undefined : '600',
                   marginBottom: isBW ? 4 : 2,
                 },
               ]}
@@ -495,7 +507,8 @@ export default function LibraryPage() {
                   fontFamily: fonts.family,
                   color: colors.textMuted,
                   fontSize: isBW ? 13 : 12,
-                  letterSpacing: isBW ? 0.2 : 0,
+                  lineHeight: Math.round((isBW ? 13 : 12) * fonts.lineHeightMultiplier),
+                  letterSpacing: fonts.letterSpacing,
                 },
               ]}
             >
@@ -517,7 +530,7 @@ export default function LibraryPage() {
             onPress={handleShuffleAll}
           >
             <View style={[styles.ctaIconContainer, s.roundedCircle, s.alignItemsCenter, s.justifyContentCenter, s.mb2, { backgroundColor: colors.cardIconBg }]}>
-              <Ionicons name="shuffle" size={24} color={colors.textPrimary} />
+              <Ionicons name="shuffle" size={24} color={colors.cardIconColor} />
             </View>
             <Text
               style={[
@@ -527,8 +540,9 @@ export default function LibraryPage() {
                   fontFamily: fonts.familyBold,
                   color: colors.textPrimary,
                   fontSize: isBW ? 16 : 15,
-                  letterSpacing: isBW ? 0.2 : 0,
-                  fontWeight: isBW ? undefined : '600',
+                  lineHeight: Math.round((isBW ? 16 : 15) * fonts.lineHeightMultiplier),
+                  letterSpacing: fonts.letterSpacing,
+                  fontWeight: fonts.disableSyntheticBold ? undefined : '600',
                   marginBottom: isBW ? 4 : 2,
                 },
               ]}
@@ -542,7 +556,8 @@ export default function LibraryPage() {
                   fontFamily: fonts.family,
                   color: colors.textMuted,
                   fontSize: isBW ? 13 : 12,
-                  letterSpacing: isBW ? 0.2 : 0,
+                  lineHeight: Math.round((isBW ? 13 : 12) * fonts.lineHeightMultiplier),
+                  letterSpacing: fonts.letterSpacing,
                 },
               ]}
             >
@@ -556,10 +571,32 @@ export default function LibraryPage() {
       {tracks.length === 0 ? (
         <View style={[styles.emptyState, s.flex1, s.alignItemsCenter, s.justifyContentCenter]}>
           <View style={[styles.emptyIconContainer, s.roundedCircle, s.alignItemsCenter, s.justifyContentCenter, s.mb3, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <Ionicons name="musical-notes-outline" size={36} color={colors.textPrimary} />
+            <Ionicons name="musical-notes-outline" size={36} color={colors.headerIconColor} />
           </View>
-          <Text style={[styles.emptyTitle, s.mb1, { fontFamily: fonts.familyBold, color: colors.textPrimary }]}>No songs yet</Text>
-          <Text style={[styles.emptySubtitle, { fontFamily: fonts.family, color: colors.textMuted }]}>
+          <Text
+            style={[
+              styles.emptyTitle,
+              s.mb1,
+              {
+                fontFamily: fonts.familyBold,
+                color: colors.textPrimary,
+                letterSpacing: fonts.letterSpacing,
+                fontWeight: fonts.disableSyntheticBold ? undefined : '600',
+              },
+            ]}
+          >
+            No songs yet
+          </Text>
+          <Text
+            style={[
+              styles.emptySubtitle,
+              {
+                fontFamily: fonts.family,
+                color: colors.textMuted,
+                letterSpacing: fonts.letterSpacing,
+              },
+            ]}
+          >
             Import your first track to get started
           </Text>
         </View>
@@ -647,7 +684,7 @@ const styles = StyleSheet.create({
     top: '100%',
     right: 0,
     marginTop: 1,
-    width: 165,
+    width: 200,
     borderRadius: Radii.large,
     borderWidth: 1,
     overflow: 'hidden',

@@ -49,7 +49,7 @@ export default function MiniPlayer() {
           {currentTrack.artworkUri ? (
             <Image source={{ uri: currentTrack.artworkUri }} style={styles.thumbnailImage} />
           ) : (
-            <Ionicons name="musical-note" size={20} color="#ffffff" />
+            <Ionicons name="musical-note" size={20} color={colors.iconColor} />
           )}
         </View>
 
@@ -61,9 +61,10 @@ export default function MiniPlayer() {
               {
                 fontFamily: fonts.familyBold,
                 color: colors.textPrimary,
-                fontSize: isBW ? 14 : 14,
-                letterSpacing: isBW ? 0.2 : 0,
-                fontWeight: isBW ? undefined : '600',
+                fontSize: 14,
+                lineHeight: Math.round(14 * fonts.lineHeightMultiplier),
+                letterSpacing: fonts.letterSpacing,
+                fontWeight: fonts.disableSyntheticBold ? undefined : '600',
               },
             ]}
             numberOfLines={1}
@@ -76,8 +77,9 @@ export default function MiniPlayer() {
               {
                 fontFamily: fonts.family,
                 color: colors.textMuted,
-                fontSize: isBW ? 12 : 12,
-                letterSpacing: isBW ? 0.2 : 0,
+                fontSize: 12,
+                lineHeight: Math.round(12 * fonts.lineHeightMultiplier),
+                letterSpacing: fonts.letterSpacing,
               },
             ]}
             numberOfLines={1}
@@ -94,7 +96,7 @@ export default function MiniPlayer() {
         onPress={togglePlayPause}
         accessibilityLabel={isPlaying ? 'Pause' : 'Play'}
       >
-        <Ionicons name={isPlaying ? 'pause' : 'play'} size={20} color={isBW ? '#000000' : '#ffffff'} />
+        <Ionicons name={isPlaying ? 'pause' : 'play'} size={20} color={colors.onPrimary} />
       </TouchableOpacity>
     </View>
   );

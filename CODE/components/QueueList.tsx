@@ -520,24 +520,16 @@ const QueueItemRow = React.memo(function QueueItemRow({
   });
 
   // Theme-aware styling for delete background and active drag state
-  const deleteBgStyle = isBW
-    ? isPastRemoveThreshold
-      ? { backgroundColor: colors.primary, borderColor: colors.primary }
-      : { backgroundColor: 'rgba(255, 255, 255, 0.08)', borderColor: 'rgba(255, 255, 255, 0.18)' }
-    : isPastRemoveThreshold
-      ? { backgroundColor: colors.danger, borderColor: colors.danger }
-      : { backgroundColor: 'rgba(220, 53, 69, 0.18)', borderColor: 'rgba(220, 53, 69, 0.35)' };
+  const deleteBgStyle = isPastRemoveThreshold
+    ? { backgroundColor: colors.accentSecondary, borderColor: colors.accentSecondary }
+    : { backgroundColor: colors.surfaceSubtle, borderColor: colors.border };
 
-  const deleteContentColor = isBW
-    ? isPastRemoveThreshold
-      ? '#000000'
-      : colors.textMuted
-    : isPastRemoveThreshold
-      ? '#ffffff'
-      : '#ff6b7a';
+  const deleteContentColor = isPastRemoveThreshold
+    ? colors.onPrimary
+    : colors.trashIconColor;
 
   // Opaque lifted row surface when dragging so underlying rows never bleed through
-  const draggedRowBg = isBW ? '#242424' : '#242d3d';
+  const draggedRowBg = colors.draggedRowBg;
 
   const handlePressPlay = useCallback(() => {
     if (activeGestureRef.current !== 'none' || isRemovingRef.current) return;
@@ -672,8 +664,9 @@ const QueueItemRow = React.memo(function QueueItemRow({
                   fontFamily: fonts.familyBold,
                   color: colors.textPrimary,
                   fontSize: 14,
-                  letterSpacing: isBW ? 0.2 : 0,
-                  fontWeight: isBW ? undefined : '600',
+                  lineHeight: Math.round(14 * fonts.lineHeightMultiplier),
+                  letterSpacing: fonts.letterSpacing,
+                  fontWeight: fonts.disableSyntheticBold ? undefined : '600',
                 },
               ]}
               numberOfLines={1}
@@ -687,7 +680,8 @@ const QueueItemRow = React.memo(function QueueItemRow({
                   fontFamily: fonts.family,
                   color: colors.textMuted,
                   fontSize: 12,
-                  letterSpacing: isBW ? 0.2 : 0,
+                  lineHeight: Math.round(12 * fonts.lineHeightMultiplier),
+                  letterSpacing: fonts.letterSpacing,
                 },
               ]}
               numberOfLines={1}
@@ -704,7 +698,7 @@ const QueueItemRow = React.memo(function QueueItemRow({
                   fontFamily: fonts.family,
                   color: colors.textMuted,
                   fontSize: 12,
-                  letterSpacing: isBW ? 0.2 : 0,
+                  letterSpacing: fonts.letterSpacing,
                 },
                 s.mr2,
               ]}
