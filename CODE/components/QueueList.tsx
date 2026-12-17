@@ -22,7 +22,7 @@ import {
   type LayoutChangeEvent,
   type ViewProps,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTheme } from '../context/ThemeContext';
 import { s } from '../styles/bootstrap';
 import type { Track } from '../types/track';

@@ -138,3 +138,14 @@ Appears when a track is loaded. Hidden when the full player modal is open.
 | **Shuffle** | Random order, no repeats until all tracks played |
 | **Repeat all** | Loops entire library continuously |
 | **Repeat one** | Repeats current song indefinitely |
+
+---
+
+## License & Third-Party Notices
+
+Native Sound's original source code and documentation are licensed under the **MIT License** — see [LICENSE](LICENSE).
+
+Third-party bundled fonts, icons, and software dependencies are **not** relicensed under MIT and remain governed by their respective licenses (including **SIL Open Font License 1.1**, **Apache License 2.0**, **MIT**, **BSD**, and **ISC**). See:
+
+- [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) — Consolidated third-party copyright notices, font attributions, and dependency licenses.
+- [CODE/assets/fonts/FONTS_LICENSE.md](CODE/assets/fonts/FONTS_LICENSE.md) — Copyright notices, Reserved Font Names, and full license texts ([OFL-1.1.txt](CODE/assets/fonts/OFL-1.1.txt), [APACHE-2.0.txt](CODE/assets/fonts/APACHE-2.0.txt)) for bundled `.ttf` fonts.
