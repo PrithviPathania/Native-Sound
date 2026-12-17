@@ -8,7 +8,15 @@ A dark-themed, offline music player built with React Native and Expo. Import MP3
 
 Native Sound includes **7 curated themes**, each with its own color palette and bundled typography, persisted locally via SQLite.
 
-> **Note:** Selecting a theme styles the **entire app across all pages** (Library, Import Music, Liked Songs, Player Modal, Up Next Queue, and MiniPlayer). Below are side-by-side previews of the Library screen (empty state and with tracks) for each theme.
+> **Note:** Selecting a theme styles the **entire app across all pages** (Library, Import Music, Liked Songs, Player Modal, Up Next Queue, and MiniPlayer). Below are the theme selector dropdown and side-by-side previews of the Library screen (empty state and with tracks) for each theme.
+
+### Theme Selector Dropdown
+
+| Theme Selector (7 Themes) |
+|:-------------------------:|
+| <img src="screenshots/themes/theme-selector.png" width="240" alt="Theme Selector Dropdown" /> |
+
+### All 7 Themes (Empty Library vs. With Tracks)
 
 | Theme | Empty Library | Library with Tracks |
 |:-----:|:-------------:|:-------------------:|
