@@ -72,7 +72,7 @@ export interface Theme {
 export const DefaultTheme: Theme = {
   name: 'default',
   displayName: 'Classic',
-  pillLabel: 'COLOR',
+  pillLabel: 'Classic',
   colors: {
     background: '#121212',
     surface: '#1e1e1e',
