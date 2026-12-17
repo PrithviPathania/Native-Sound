@@ -1,4 +1,4 @@
-# Native Sound
+# <img src="CODE/assets/native-sound-logo-outlined.svg" alt="Native Sound Logo" width="36" height="36" align="absmiddle" /> Native Sound
 
 A dark-themed, offline music player built with React Native and Expo. Import MP3s from your device, organize your library, like your favorite tracks, manage your playback queue, customize the app across 7 curated themes, and enjoy playback with shuffle, repeat, and background audio support — all without ads or internet access.
 
