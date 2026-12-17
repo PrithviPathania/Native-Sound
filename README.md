@@ -1,6 +1,6 @@
 # <img src="CODE/assets/native-sound-logo-outlined.svg" alt="Native Sound Logo" width="36" height="36" align="absmiddle" /> Native Sound
 
-A dark-themed, offline music player built with React Native and Expo. Import MP3s from your device, organize your library, like your favorite tracks, manage your playback queue, customize the app across 7 curated themes, and enjoy playback with shuffle, repeat, and background audio support — all without ads or internet access.
+A dark-themed, offline music player built with React Native and Expo. Import MP3s from your device, organize your library, like your favorite tracks, manage your playback queue, customize the app across 7 curated themes or your own custom background image, and enjoy playback with shuffle, repeat, and background audio support — all without ads or internet access.
 
 ---
 
@@ -27,6 +27,18 @@ Native Sound includes **7 curated themes**, each with its own color palette and 
 | **Spectral Fog**<br>`IM Fell English` | <img src="screenshots/themes/spectral-fog-empty.jpg" width="240" alt="Spectral Fog Theme - Empty Library" /> | <img src="screenshots/themes/spectral-fog-tracks.png" width="240" alt="Spectral Fog Theme - Library with Tracks" /> |
 | **Occult Grimoire**<br>`Pirata One` | <img src="screenshots/themes/occult-grimoire-empty.png" width="240" alt="Occult Grimoire Theme - Empty Library" /> | <img src="screenshots/themes/occult-grimoire-tracks.png" width="240" alt="Occult Grimoire Theme - Library with Tracks" /> |
 | **Abyssal Void**<br>`Syne` | <img src="screenshots/themes/abyssal-void-empty.png" width="240" alt="Abyssal Void Theme - Empty Library" /> | <img src="screenshots/themes/abyssal-void-tracks.png" width="240" alt="Abyssal Void Theme - Library with Tracks" /> |
+
+---
+
+## Custom Background Images
+
+Personalize Native Sound 100% offline by uploading any local image from your device as a full-screen app background. Selected images are copied into persistent app storage, saved in SQLite, and rendered behind screens with a semi-transparent dark overlay to preserve text readability.
+
+> **Note:** Custom backgrounds work alongside any of the 7 built-in color themes and typography sets. Replacing or resetting your background automatically cleans up previous files, and if a saved image is ever missing or fails to load, the app gracefully falls back to your active color theme.
+
+| Default Theme (Before) | Custom Background (After) | Background Controls (Dropdown) |
+|:----------------------:|:-------------------------:|:------------------------------:|
+| <img src="screenshots/themes/custom-background-before.png" width="240" alt="Library Page - Default Classic Theme" /> | <img src="screenshots/themes/custom-background-after.png" width="240" alt="Library Page - Custom Background with Dark Contrast Overlay" /> | <img src="screenshots/themes/custom-background-settings.png" width="240" alt="Theme Dropdown - Replace and Reset Background Controls" /> |
 
 ---
 
@@ -58,7 +70,9 @@ Native Sound includes **7 curated themes**, each with its own color palette and 
 
 | CTA / Element | What It Does |
 |---------------|--------------|
-| **🎨 Theme Selector** (top right) | Opens a dropdown to switch between all 7 themes across the entire app |
+| **🎨 Theme Selector** (top right) | Opens a dropdown to switch between all 7 themes and manage your custom background image across the entire app |
+| **🖼️ Custom / Replace Background** (in dropdown) | Opens your device's file picker to upload or replace a full-screen local background image |
+| **🔄 Reset Background** (in dropdown) | Removes the custom background image and restores the active color theme |
 | **📥 Import Songs** | Opens the Import page to add MP3s from your device |
 | **❤️ Liked Songs** | Opens the Liked Songs page showing all favorited tracks |
 | **▶️ Play All** | Plays the first track in your library sequentially and opens the player |
@@ -131,10 +145,11 @@ Appears when a track is loaded. Hidden when the full player modal is open.
 | Feature | Description |
 |---------|-------------|
 | **Global themes** | 7 built-in themes with custom fonts apply across every screen and persist locally |
+| **Custom backgrounds** | Upload any local image to render behind screens with a dark contrast overlay; gracefully falls back to the active color theme if removed or unreadable |
 | **Background playback** | Music plays when app is in background or screen is locked |
 | **Cross-screen playback** | Music continues uninterrupted when navigating between screens |
-| **Offline first** | All tracks stored locally on device, no internet needed |
-| **Data persistence** | Library, likes, selected theme, and playback state survive app restarts |
+| **Offline first** | All tracks and custom backgrounds are stored locally on device, no internet needed |
+| **Data persistence** | Library, likes, selected theme, custom background, and playback state survive app restarts |
 | **Shuffle** | Random order, no repeats until all tracks played |
 | **Repeat all** | Loops entire library continuously |
 | **Repeat one** | Repeats current song indefinitely |

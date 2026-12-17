@@ -16,6 +16,7 @@ import { Colors } from '../constants/theme';
 import { s } from '../styles/bootstrap';
 import { useAudio } from '../context/AudioContext';
 import { useTheme } from '../context/ThemeContext';
+import { BackgroundImageLayer } from '../components/AppBackground';
 import QueueList from '../components/QueueList';
 
 // ---------------------------------------------------------------------------
@@ -208,7 +209,7 @@ const sliderStyles = StyleSheet.create({
 // ---------------------------------------------------------------------------
 export default function PlayerScreen() {
   const router = useRouter();
-  const { colors, fonts, isBW } = useTheme();
+  const { colors, fonts, isBW, hasCustomBackground } = useTheme();
   const {
     currentTrack,
     queue,
@@ -410,12 +411,14 @@ export default function PlayerScreen() {
         s.px3,
         s.pb4,
         {
-          backgroundColor: colors.surface,
+          backgroundColor: hasCustomBackground ? colors.background : colors.surface,
           opacity: modalOpacity,
           transform: [{ translateY: modalTranslateY }],
+          overflow: 'hidden',
         },
       ]}
     >
+      <BackgroundImageLayer />
       {/* ── 1. Dismiss Chevron / Header at top ── */}
       <View
         style={[styles.dismissArea, s.alignItemsCenter, s.py2, s.mb2]}
