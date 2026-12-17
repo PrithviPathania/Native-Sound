@@ -34,9 +34,13 @@ Native Sound includes **7 curated themes**, each with its own color palette and 
 
 ### Player Modal & Up Next Queue
 
-| Player Modal (Now Playing) | Player Modal (Seeking / Progress) | Up Next Queue | Queue Swipe-to-Remove |
-|:--------------------------:|:---------------------------------:|:-------------:|:---------------------:|
-| <img src="screenshots/pages/player-modal.png" width="200" alt="Player Modal - Now Playing" /> | <img src="screenshots/pages/player-seeking.png" width="200" alt="Player Modal - Mid-Track Seeking" /> | <img src="screenshots/pages/player-queue.jpg" width="200" alt="Player Modal - Up Next Queue" /> | <img src="screenshots/pages/player-queue-swipe.png" width="200" alt="Player Modal - Queue Swipe to Remove" /> |
+| Player Modal (Now Playing) | Player Modal (Seeking / Progress) | Up Next Queue |
+|:--------------------------:|:---------------------------------:|:-------------:|
+| <img src="screenshots/pages/player-modal.png" width="240" alt="Player Modal - Now Playing" /> | <img src="screenshots/pages/player-seeking.png" width="240" alt="Player Modal - Mid-Track Seeking" /> | <img src="screenshots/pages/player-queue.jpg" width="240" alt="Player Modal - Up Next Queue" /> |
+
+| Queue Drag-to-Reorder (Dragging) | Queue Drag-to-Reorder (Repositioned) | Queue Swipe-to-Remove |
+|:--------------------------------:|:------------------------------------:|:---------------------:|
+| <img src="screenshots/pages/player-queue-reorder-drag.png" width="240" alt="Player Modal - Queue Drag-to-Reorder (Dragging)" /> | <img src="screenshots/pages/player-queue-reorder-swap.png" width="240" alt="Player Modal - Queue Drag-to-Reorder (Repositioned)" /> | <img src="screenshots/pages/player-queue-swipe.png" width="240" alt="Player Modal - Queue Swipe to Remove" /> |
 
 ---
 
