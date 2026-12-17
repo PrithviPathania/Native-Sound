@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 export default function ImportPage() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { colors, fonts, isBW } = useTheme();
+  const { colors, fonts, isBW, hasCustomBackground } = useTheme();
   const [importing, setImporting] = useState(false);
 
   const handleBackToLibrary = () => {
@@ -51,7 +51,7 @@ export default function ImportPage() {
   };
 
   return (
-    <View style={[styles.container, s.flex1, s.px3, { backgroundColor: colors.background, paddingTop: Math.max(insets.top, 16) }]}>
+    <View style={[styles.container, s.flex1, s.px3, { backgroundColor: hasCustomBackground ? 'transparent' : colors.background, paddingTop: Math.max(insets.top, 16) }]}>
       {/* Back to Library CTA Box */}
       <TouchableOpacity
         style={[

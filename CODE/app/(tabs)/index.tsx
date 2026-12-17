@@ -9,6 +9,8 @@ import {
   RefreshControl,
   Alert,
   Modal,
+  ActivityIndicator,
+  ScrollView,
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -30,7 +32,18 @@ export function formatDuration(seconds?: number): string {
 export default function LibraryPage() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { theme, colors, fonts, isBW, themeMode, setThemeMode } = useTheme();
+  const {
+    theme,
+    colors,
+    fonts,
+    isBW,
+    themeMode,
+    setThemeMode,
+    hasCustomBackground,
+    isUpdatingBackground,
+    setCustomBackground,
+    clearCustomBackground,
+  } = useTheme();
   const [themeMenuVisible, setThemeMenuVisible] = useState(false);
   const activeThemeOption = THEME_OPTIONS.find((opt) => opt.key === themeMode) ?? THEME_OPTIONS[0];
   const {
@@ -79,6 +92,23 @@ export default function LibraryPage() {
   const handleShuffleAll = async () => {
     await shuffleAll();
     openPlayer();
+  };
+
+  const handleSelectBackground = async () => {
+    const status = await setCustomBackground();
+    if (status === 'saved') {
+      setThemeMenuVisible(false);
+    } else if (status === 'error') {
+      Alert.alert(
+        'Background Image Error',
+        'Could not load the selected image. Keeping your current theme.'
+      );
+    }
+  };
+
+  const handleResetBackground = async () => {
+    await clearCustomBackground();
+    setThemeMenuVisible(false);
   };
 
   const handleDelete = (track: Track) => {
@@ -225,7 +255,7 @@ export default function LibraryPage() {
   };
 
   return (
-    <View style={[styles.container, s.flex1, s.px3, { backgroundColor: colors.background, paddingTop: Math.max(insets.top, 16) }]}>
+    <View style={[styles.container, s.flex1, s.px3, { backgroundColor: hasCustomBackground ? 'transparent' : colors.background, paddingTop: Math.max(insets.top, 16) }]}>
       {/* Header with Theme Switcher */}
       <View style={[styles.header, s.flexRow, s.alignItemsCenter, s.justifyContentBetween, isBW && { paddingTop: 12, paddingBottom: 22 }]}>
         <View style={[s.flexRow, s.alignItemsCenter, { flex: 1, flexShrink: 1, marginRight: 8 }]}>
@@ -267,9 +297,9 @@ export default function LibraryPage() {
             accessibilityLabel={`Current theme: ${theme.displayName}. Tap to choose theme.`}
           >
             <Ionicons
-              name={activeThemeOption.icon}
+              name={hasCustomBackground ? 'image-outline' : activeThemeOption.icon}
               size={isBW ? 16 : 14}
-              color={colors.dropdownIconColor}
+              color={hasCustomBackground ? colors.primary : colors.dropdownIconColor}
               style={{ marginRight: 6 }}
             />
             <Text
@@ -295,7 +325,7 @@ export default function LibraryPage() {
             />
           </TouchableOpacity>
 
-          {/* Theme Dropdown Menu anchored right below the pill */}
+          {/* Theme & Appearance Dropdown Menu anchored right below the pill */}
           {themeMenuVisible && (
             <View
               style={[
@@ -306,26 +336,132 @@ export default function LibraryPage() {
                 },
               ]}
             >
-              {THEME_OPTIONS.map((opt) => {
-                const isSelected = themeMode === opt.key;
-                return (
-                  <TouchableOpacity
-                    key={opt.key}
+              <ScrollView
+                style={styles.dropdownScroll}
+                bounces={false}
+                showsVerticalScrollIndicator={false}
+              >
+                {THEME_OPTIONS.map((opt) => {
+                  const isSelected = themeMode === opt.key;
+                  return (
+                    <TouchableOpacity
+                      key={opt.key}
+                      style={[
+                        styles.dropdownItem,
+                        isSelected && { backgroundColor: colors.activeRowBg },
+                      ]}
+                      onPress={() => {
+                        setThemeMode(opt.key);
+                        setThemeMenuVisible(false);
+                      }}
+                      activeOpacity={0.7}
+                      accessibilityLabel={`Switch to ${opt.label} theme`}
+                    >
+                      <Ionicons
+                        name={opt.icon}
+                        size={16}
+                        color={isSelected ? colors.primary : opt.accent}
+                        style={{ marginRight: 10 }}
+                      />
+                      <Text
+                        style={[
+                          styles.dropdownItemText,
+                          {
+                            fontFamily: fonts.familyBold,
+                            color: isSelected ? colors.primary : colors.textPrimary,
+                            fontSize: 13,
+                            letterSpacing: fonts.letterSpacing,
+                            fontWeight: fonts.disableSyntheticBold ? undefined : '600',
+                          },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {opt.label}
+                      </Text>
+                      {isSelected && (
+                        <Ionicons
+                          name="checkmark"
+                          size={16}
+                          color={colors.primary}
+                          style={{ marginLeft: 'auto' }}
+                        />
+                      )}
+                    </TouchableOpacity>
+                  );
+                })}
+
+                {/* Custom Background Image Section (ADR 06) */}
+                <View style={[styles.dropdownDivider, { backgroundColor: colors.border }]} />
+                <Text
+                  style={[
+                    styles.dropdownSectionLabel,
+                    {
+                      fontFamily: fonts.familyBold,
+                      color: colors.textMuted,
+                      letterSpacing: Math.max(0.8, fonts.letterSpacing),
+                    },
+                  ]}
+                >
+                  BACKGROUND
+                </Text>
+
+                <TouchableOpacity
+                  style={[
+                    styles.dropdownItem,
+                    hasCustomBackground && { backgroundColor: colors.activeRowBg },
+                  ]}
+                  onPress={handleSelectBackground}
+                  disabled={isUpdatingBackground}
+                  activeOpacity={0.7}
+                  accessibilityLabel={
+                    hasCustomBackground
+                      ? 'Replace custom background image'
+                      : 'Upload custom background image'
+                  }
+                >
+                  {isUpdatingBackground ? (
+                    <ActivityIndicator
+                      size="small"
+                      color={colors.primary}
+                      style={{ marginRight: 10 }}
+                    />
+                  ) : (
+                    <Ionicons
+                      name="image-outline"
+                      size={16}
+                      color={colors.primary}
+                      style={{ marginRight: 10 }}
+                    />
+                  )}
+                  <Text
                     style={[
-                      styles.dropdownItem,
-                      isSelected && { backgroundColor: colors.activeRowBg },
+                      styles.dropdownItemText,
+                      {
+                        fontFamily: fonts.familyBold,
+                        color: hasCustomBackground ? colors.primary : colors.textPrimary,
+                        fontSize: 13,
+                        letterSpacing: fonts.letterSpacing,
+                        fontWeight: fonts.disableSyntheticBold ? undefined : '600',
+                      },
                     ]}
-                    onPress={() => {
-                      setThemeMode(opt.key);
-                      setThemeMenuVisible(false);
-                    }}
+                    numberOfLines={1}
+                  >
+                    {hasCustomBackground ? 'Replace Background' : 'Custom Background'}
+                  </Text>
+                </TouchableOpacity>
+
+                {hasCustomBackground && (
+                  <TouchableOpacity
+                    style={styles.dropdownItem}
+                    onPress={handleResetBackground}
+                    disabled={isUpdatingBackground}
                     activeOpacity={0.7}
-                    accessibilityLabel={`Switch to ${opt.label} theme`}
+                    accessibilityLabel="Reset custom background image"
                   >
                     <Ionicons
-                      name={opt.icon}
+                      name="refresh-outline"
                       size={16}
-                      color={isSelected ? colors.primary : opt.accent}
+                      color={colors.danger}
                       style={{ marginRight: 10 }}
                     />
                     <Text
@@ -333,7 +469,7 @@ export default function LibraryPage() {
                         styles.dropdownItemText,
                         {
                           fontFamily: fonts.familyBold,
-                          color: isSelected ? colors.primary : colors.textPrimary,
+                          color: colors.danger,
                           fontSize: 13,
                           letterSpacing: fonts.letterSpacing,
                           fontWeight: fonts.disableSyntheticBold ? undefined : '600',
@@ -341,19 +477,11 @@ export default function LibraryPage() {
                       ]}
                       numberOfLines={1}
                     >
-                      {opt.label}
+                      Reset Background
                     </Text>
-                    {isSelected && (
-                      <Ionicons
-                        name="checkmark"
-                        size={16}
-                        color={colors.primary}
-                        style={{ marginLeft: 'auto' }}
-                      />
-                    )}
                   </TouchableOpacity>
-                );
-              })}
+                )}
+              </ScrollView>
             </View>
           )}
         </View>
@@ -693,7 +821,8 @@ const styles = StyleSheet.create({
     top: '100%',
     right: 0,
     marginTop: 1,
-    width: 200,
+    width: 224,
+    maxHeight: 460,
     borderRadius: Radii.large,
     borderWidth: 1,
     overflow: 'hidden',
@@ -704,6 +833,21 @@ const styles = StyleSheet.create({
     elevation: 12,
     zIndex: 9999,
     paddingVertical: 4,
+  },
+  dropdownScroll: {
+    flexGrow: 0,
+  },
+  dropdownDivider: {
+    height: 1,
+    marginVertical: 4,
+    marginHorizontal: 10,
+  },
+  dropdownSectionLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    paddingHorizontal: 14,
+    paddingTop: 4,
+    paddingBottom: 2,
   },
   dropdownItem: {
     flexDirection: 'row',
