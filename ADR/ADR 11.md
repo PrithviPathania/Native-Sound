@@ -1,6 +1,6 @@
 Title: ADR 11: Library Sorting
 
-Status: Proposed
+Status: Closed (Implemented)
 
 Context:
 Tracks in Native Sound's Library and Liked Songs screens are currently queried and rendered in a single fixed order from `CODE/db/database.ts`. As users import more local audio files, locating tracks or listening in a preferred sequence becomes cumbersome. Users need standard, responsive sorting options—specifically **Date Added**, **Artist (A–Z)**, **Title (A–Z)**, and **Genre**—with ascending/descending toggle support and persistent preferences.
