@@ -9,10 +9,23 @@
     "scheme": "nativesound",
     "plugins": [
       "expo-router",
-      "expo-font",
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/Junge-Regular.ttf",
+            "./assets/fonts/Cinzel-VariableFont_wght.ttf",
+            "./assets/fonts/SpecialElite-Regular.ttf",
+            "./assets/fonts/IMFellEnglish-Regular.ttf",
+            "./assets/fonts/PirataOne-Regular.ttf",
+            "./assets/fonts/Syne-VariableFont_wght.ttf"
+          ]
+        }
+      ],
       "expo-sqlite",
       "expo-audio",
-      "expo-asset"
+      "expo-asset",
+      "expo-status-bar"
     ],
     "ios": {
       "supportsTablet": true,

@@ -6,7 +6,6 @@ import {
   StyleSheet,
   Image,
   PanResponder,
-  FlatList,
   Animated,
   Easing,
   Platform,
@@ -16,7 +15,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../constants/theme';
 import { s } from '../styles/bootstrap';
 import { useAudio } from '../context/AudioContext';
-import type { Track } from '../types/track';
+import { useTheme } from '../context/ThemeContext';
+import QueueList from '../components/QueueList';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -204,199 +204,11 @@ const sliderStyles = StyleSheet.create({
 });
 
 // ---------------------------------------------------------------------------
-// Queue Item Row with Swipe/Drag-to-Reorder
-// ---------------------------------------------------------------------------
-interface QueueItemRowProps {
-  item: Track;
-  index: number;
-  totalCount: number;
-  isRepeatingCurrent: boolean;
-  onPlay: () => void;
-  onSwap: (fromIndex: number, toIndex: number) => void;
-  onRemove: (index: number) => void;
-}
-
-function QueueItemRow({
-  item,
-  index,
-  totalCount,
-  isRepeatingCurrent,
-  onPlay,
-  onSwap,
-  onRemove,
-}: QueueItemRowProps) {
-  const [isDragging, setIsDragging] = useState(false);
-  const [dragOffset, setDragOffset] = useState(0);
-  const [swipeX, setSwipeX] = useState(0);
-  const hasSwappedRef = useRef(false);
-
-  // Reorder vertical PanResponder (attached to reorder drag handle)
-  const reorderPanResponder = useMemo(
-    () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponder: () => true,
-        onPanResponderGrant: () => {
-          setIsDragging(true);
-          setDragOffset(0);
-          hasSwappedRef.current = false;
-        },
-        onPanResponderMove: (_, gestureState) => {
-          setDragOffset(gestureState.dy);
-          const threshold = 28;
-          if (!hasSwappedRef.current) {
-            if (gestureState.dy < -threshold && index > 0) {
-              hasSwappedRef.current = true;
-              onSwap(index, index - 1);
-            } else if (gestureState.dy > threshold && index < totalCount - 1) {
-              hasSwappedRef.current = true;
-              onSwap(index, index + 1);
-            }
-          }
-        },
-        onPanResponderRelease: () => {
-          setIsDragging(false);
-          setDragOffset(0);
-          hasSwappedRef.current = false;
-        },
-        onPanResponderTerminate: () => {
-          setIsDragging(false);
-          setDragOffset(0);
-          hasSwappedRef.current = false;
-        },
-      }),
-    [index, totalCount, onSwap]
-  );
-
-  // Swipe left to remove PanResponder (attached to row)
-  const swipeRemovePanResponder = useMemo(
-    () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => false,
-        onMoveShouldSetPanResponder: (_, gestureState) => {
-          return (
-            gestureState.dx < -10 &&
-            Math.abs(gestureState.dx) > Math.abs(gestureState.dy) * 1.5
-          );
-        },
-        onPanResponderMove: (_, gestureState) => {
-          const newX = Math.min(0, gestureState.dx);
-          setSwipeX(newX);
-        },
-        onPanResponderRelease: (_, gestureState) => {
-          if (gestureState.dx < -100 || (gestureState.dx < -60 && gestureState.vx < -0.5)) {
-            onRemove(index);
-          } else {
-            setSwipeX(0);
-          }
-        },
-        onPanResponderTerminate: () => {
-          setSwipeX(0);
-        },
-      }),
-    [index, onRemove]
-  );
-
-  return (
-    <View style={[styles.queueItemContainer, s.mb1]}>
-      {/* Background delete action revealed on swipe left */}
-      <TouchableOpacity
-        style={[
-          styles.queueItemDeleteBackground,
-          s.flexRow,
-          s.alignItemsCenter,
-          s.justifyContentEnd,
-          s.px3,
-          { opacity: swipeX < 0 ? 1 : 0 },
-        ]}
-        onPress={() => onRemove(index)}
-        activeOpacity={0.8}
-        accessibilityLabel={`Remove ${item.title} from queue`}
-      >
-        <Ionicons name="trash-outline" size={18} color={Colors.textMuted} style={styles.deleteIcon} />
-        <Text style={styles.deleteText}>Remove</Text>
-      </TouchableOpacity>
-
-      {/* Foreground queue row */}
-      <View
-        {...swipeRemovePanResponder.panHandlers}
-        style={[
-          styles.queueItemRow,
-          s.flexRow,
-          s.alignItemsCenter,
-          s.py2,
-          s.px2,
-          isDragging && styles.queueItemRowDragging,
-          {
-            transform: [
-              { translateY: clamp(dragOffset, -40, 40) },
-              { translateX: swipeX },
-            ],
-          },
-        ]}
-      >
-        <TouchableOpacity
-          style={[s.flex1, s.flexRow, s.alignItemsCenter]}
-          onPress={onPlay}
-          activeOpacity={0.7}
-          accessibilityLabel={`Play ${item.title}`}
-        >
-          <View style={[styles.queueIndexBox, s.alignItemsCenter, s.justifyContentCenter]}>
-            {isRepeatingCurrent ? (
-              <Ionicons name="repeat" size={14} color={Colors.primary} />
-            ) : (
-              <Text style={styles.queueIndexText}>{index + 1}</Text>
-            )}
-          </View>
-
-          <View style={[styles.queueItemArt, s.alignItemsCenter, s.justifyContentCenter, s.mr2]}>
-            {item.artworkUri ? (
-              <Image source={{ uri: item.artworkUri }} style={styles.queueItemArtImage} />
-            ) : (
-              <Ionicons name="musical-note" size={16} color="#888888" />
-            )}
-          </View>
-
-          <View style={[s.flex1, s.mr2]}>
-            <Text style={[styles.queueItemTitle, s.textWhite]} numberOfLines={1}>
-              {item.title}
-            </Text>
-            <Text style={[styles.queueItemArtist, s.textSecondary]} numberOfLines={1}>
-              {item.artist || 'Unknown Artist'}
-            </Text>
-          </View>
-
-          {item.duration ? (
-            <Text style={[styles.queueItemDuration, s.textSecondary, s.mr2]}>
-              {formatTime(item.duration)}
-            </Text>
-          ) : null}
-        </TouchableOpacity>
-
-        {/* Swipe handle to reorder up or down */}
-        <View
-          {...reorderPanResponder.panHandlers}
-          style={styles.reorderHandle}
-          accessibilityLabel={`Reorder ${item.title}`}
-          accessibilityRole="button"
-          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-        >
-          <Ionicons
-            name="reorder-three-outline"
-            size={24}
-            color={isDragging ? Colors.primary : Colors.textMuted}
-          />
-        </View>
-      </View>
-    </View>
-  );
-}
-
-// ---------------------------------------------------------------------------
 // Player Modal Screen
 // ---------------------------------------------------------------------------
 export default function PlayerScreen() {
   const router = useRouter();
+  const { colors, fonts, isBW } = useTheme();
   const {
     currentTrack,
     queue,
@@ -588,32 +400,6 @@ export default function PlayerScreen() {
     return 'Playing in order';
   };
 
-  const renderQueueItem = ({ item, index }: { item: Track; index: number }) => {
-    const isRepeatingCurrent = repeatMode === 'one' && index === 0 && item.id === currentTrack?.id;
-
-    return (
-      <QueueItemRow
-        item={item}
-        index={index}
-        totalCount={queue.length}
-        isRepeatingCurrent={isRepeatingCurrent}
-        onPlay={() => playTrack(item)}
-        onSwap={(fromIdx, toIdx) => reorderQueue(fromIdx, toIdx)}
-        onRemove={(idx) => removeFromQueue(idx)}
-      />
-    );
-  };
-
-  const renderEmptyQueue = () => (
-    <View style={[styles.emptyQueueContainer, s.alignItemsCenter, s.justifyContentCenter, s.py4]}>
-      <Ionicons name="file-tray-outline" size={32} color={Colors.textMuted} />
-      <Text style={[styles.emptyQueueTitle, s.textWhite, s.mt2]}>End of Queue</Text>
-      <Text style={[styles.emptyQueueSubtext, s.textSecondary, s.mt1]}>
-        Enable Repeat to loop, or add more songs to your library.
-      </Text>
-    </View>
-  );
-
   return (
     <Animated.View
       style={[
@@ -624,6 +410,7 @@ export default function PlayerScreen() {
         s.px3,
         s.pb4,
         {
+          backgroundColor: colors.surface,
           opacity: modalOpacity,
           transform: [{ translateY: modalTranslateY }],
         },
@@ -640,8 +427,22 @@ export default function PlayerScreen() {
           accessibilityLabel="Close player"
           style={s.alignItemsCenter}
         >
-          <Ionicons name="chevron-down" size={24} color="#ffffff" />
-          <Text style={[styles.dismissLabel, s.textSecondary]}>Player</Text>
+          <Ionicons name="chevron-down" size={24} color={colors.iconColor} />
+          <Text
+            style={[
+              styles.dismissLabel,
+              s.textSecondary,
+              {
+                fontFamily: fonts.family,
+                color: colors.textMuted,
+                fontSize: isBW ? 11 : 12,
+                letterSpacing: fonts.disableSyntheticBold ? Math.max(0.2, fonts.letterSpacing) : 1.5,
+                fontWeight: fonts.disableSyntheticBold ? undefined : 'normal',
+              },
+            ]}
+          >
+            Player
+          </Text>
         </TouchableOpacity>
       </View>
 
@@ -661,21 +462,46 @@ export default function PlayerScreen() {
         >
           {/* Minimized Now Playing Bar */}
           <View
-            style={[styles.minimizedHeader, s.flexRow, s.alignItemsCenter, s.w100, s.mb2]}
+            style={[styles.minimizedHeader, s.flexRow, s.alignItemsCenter, s.w100, s.mb2, { backgroundColor: colors.surface, borderColor: colors.border }]}
             {...swipePanResponder.panHandlers}
           >
-            <View style={[styles.minimizedArt, s.alignItemsCenter, s.justifyContentCenter]}>
+            <View style={[styles.minimizedArt, s.alignItemsCenter, s.justifyContentCenter, { backgroundColor: colors.background }]}>
               {currentTrack?.artworkUri ? (
                 <Image source={{ uri: currentTrack.artworkUri }} style={styles.minimizedArtImage} />
               ) : (
-                <Ionicons name="musical-notes" size={20} color="#ffffff" />
+                <Ionicons name="musical-notes" size={20} color={colors.iconColor} />
               )}
             </View>
             <View style={s.flex1}>
-              <Text style={[styles.minimizedTitle, s.textWhite]} numberOfLines={1}>
+              <Text
+                style={[
+                  styles.minimizedTitle,
+                  {
+                    fontFamily: fonts.familyBold,
+                    color: colors.textPrimary,
+                    fontSize: 15,
+                    lineHeight: Math.round(15 * fonts.lineHeightMultiplier),
+                    letterSpacing: fonts.letterSpacing,
+                    fontWeight: fonts.disableSyntheticBold ? undefined : '700',
+                  },
+                ]}
+                numberOfLines={1}
+              >
                 {title}
               </Text>
-              <Text style={[styles.minimizedArtist, s.textSecondary]} numberOfLines={1}>
+              <Text
+                style={[
+                  styles.minimizedArtist,
+                  {
+                    fontFamily: fonts.family,
+                    color: colors.textMuted,
+                    fontSize: 13,
+                    lineHeight: Math.round(13 * fonts.lineHeightMultiplier),
+                    letterSpacing: fonts.letterSpacing,
+                  },
+                ]}
+                numberOfLines={1}
+              >
                 {artist}
               </Text>
             </View>
@@ -688,7 +514,7 @@ export default function PlayerScreen() {
               <Ionicons
                 name={isLiked ? 'heart' : 'heart-outline'}
                 size={20}
-                color={isLiked ? Colors.danger : '#ffffff'}
+                color={isLiked ? colors.danger : colors.iconColor}
               />
             </TouchableOpacity>
           </View>
@@ -696,27 +522,62 @@ export default function PlayerScreen() {
           {/* Section Header: Up Next + count + mode */}
           <View style={[styles.queueSectionHeader, s.flexRow, s.justifyContentBetween, s.alignItemsCenter, s.w100, s.px1, s.mb2]}>
             <View>
-              <Text style={styles.queueSectionTitle}>Up Next</Text>
-              <Text style={styles.queueSectionSubtitle}>{getQueueSubtitle()}</Text>
+              <Text
+                style={[
+                  styles.queueSectionTitle,
+                  {
+                    fontFamily: fonts.familyBold,
+                    color: colors.textPrimary,
+                    fontSize: isBW ? 17 : 16,
+                    lineHeight: Math.round((isBW ? 17 : 16) * fonts.lineHeightMultiplier),
+                    letterSpacing: fonts.letterSpacing,
+                    fontWeight: fonts.disableSyntheticBold ? undefined : '700',
+                  },
+                ]}
+              >
+                Up Next
+              </Text>
+              <Text
+                style={[
+                  styles.queueSectionSubtitle,
+                  {
+                    fontFamily: fonts.family,
+                    color: colors.textMuted,
+                    fontSize: 12,
+                    letterSpacing: fonts.letterSpacing,
+                  },
+                ]}
+              >
+                {getQueueSubtitle()}
+              </Text>
             </View>
-            <View style={styles.queueBadge}>
-              <Text style={styles.queueBadgeText}>
+            <View style={[styles.queueBadge, { backgroundColor: colors.badgeBg, borderColor: colors.badgeBorder }]}>
+              <Text
+                style={[
+                  styles.queueBadgeText,
+                  {
+                    color: colors.badgeText,
+                    fontFamily: fonts.familyBold,
+                    fontSize: 11,
+                    letterSpacing: fonts.letterSpacing,
+                    fontWeight: fonts.disableSyntheticBold ? undefined : '600',
+                  },
+                ]}
+              >
                 {queue.length} {queue.length === 1 ? 'track' : 'tracks'}
               </Text>
             </View>
           </View>
 
           {/* Scrollable Queue List */}
-          <View style={[styles.queueListContainer, s.flex1, s.w100]}>
-            <FlatList
-              data={queue}
-              keyExtractor={(item, index) => `${item.id}-${index}`}
-              renderItem={renderQueueItem}
-              ListEmptyComponent={renderEmptyQueue}
-              showsVerticalScrollIndicator={true}
-              contentContainerStyle={queue.length === 0 ? { flex: 1, justifyContent: 'center' } : { padding: 4 }}
-            />
-          </View>
+          <QueueList
+            queue={queue}
+            currentTrackId={currentTrack?.id ?? null}
+            repeatMode={repeatMode}
+            onPlayTrack={playTrack}
+            onReorder={reorderQueue}
+            onRemove={removeFromQueue}
+          />
         </Animated.View>
       ) : (
         <Animated.View
@@ -734,20 +595,49 @@ export default function PlayerScreen() {
           {...swipePanResponder.panHandlers}
         >
           {/* Standard View: Large Album Art */}
-          <View style={[styles.albumArt, s.alignItemsCenter, s.justifyContentCenter, s.alignSelfCenter]}>
+          <View style={[styles.albumArt, s.alignItemsCenter, s.justifyContentCenter, s.alignSelfCenter, { backgroundColor: colors.background, borderColor: colors.border }]}>
             {currentTrack?.artworkUri ? (
               <Image source={{ uri: currentTrack.artworkUri }} style={styles.albumArtImage} />
             ) : (
-              <Ionicons name="musical-notes" size={72} color="#ffffff" />
+              <Ionicons name="musical-notes" size={72} color={colors.iconColor} />
             )}
           </View>
 
           {/* Standard View: Track Title + Artist */}
           <View style={[styles.trackInfo, s.alignItemsCenter, s.w100]}>
-            <Text style={[styles.trackTitle, s.textWhite, { textAlign: 'center' }]} numberOfLines={2}>
+            <Text
+              style={[
+                styles.trackTitle,
+                {
+                  fontFamily: fonts.familyBold,
+                  color: colors.textPrimary,
+                  textAlign: 'center',
+                  fontSize: isBW ? 24 : 22,
+                  lineHeight: Math.round((isBW ? 24 : 22) * fonts.lineHeightMultiplier),
+                  letterSpacing: fonts.letterSpacing,
+                  fontWeight: fonts.disableSyntheticBold ? undefined : '700',
+                  marginBottom: isBW ? 8 : 6,
+                },
+              ]}
+              numberOfLines={2}
+            >
               {title}
             </Text>
-            <Text style={[styles.trackArtist, s.textSecondary, { textAlign: 'center' }]}>{artist}</Text>
+            <Text
+              style={[
+                styles.trackArtist,
+                {
+                  fontFamily: fonts.family,
+                  color: colors.textMuted,
+                  textAlign: 'center',
+                  fontSize: isBW ? 15 : 16,
+                  lineHeight: Math.round((isBW ? 15 : 16) * fonts.lineHeightMultiplier),
+                  letterSpacing: fonts.letterSpacing,
+                },
+              ]}
+            >
+              {artist}
+            </Text>
           </View>
         </Animated.View>
       )}
@@ -760,13 +650,13 @@ export default function PlayerScreen() {
             value={progress}
             onValueChange={(ratio) => setScrubRatio(ratio)}
             onSlidingComplete={handleProgressComplete}
-            activeTrackColor={Colors.primary}
-            trackColor={Colors.border}
-            thumbColor={Colors.primary}
+            activeTrackColor={colors.primary}
+            trackColor={colors.border}
+            thumbColor={colors.primary}
           />
           <View style={[s.flexRow, s.justifyContentBetween, s.alignItemsCenter, s.mt1]}>
-            <Text style={[styles.timeText, s.textSecondary]}>{formatTime(displayedTime)}</Text>
-            <Text style={[styles.timeText, s.textSecondary]}>-{formatTime(displayedRemaining)}</Text>
+            <Text style={[styles.timeText, { fontFamily: fonts.family, color: colors.textMuted, fontSize: 12, letterSpacing: fonts.letterSpacing }]}>{formatTime(displayedTime)}</Text>
+            <Text style={[styles.timeText, { fontFamily: fonts.family, color: colors.textMuted, fontSize: 12, letterSpacing: fonts.letterSpacing }]}>-{formatTime(displayedRemaining)}</Text>
           </View>
         </View>
 
@@ -778,18 +668,18 @@ export default function PlayerScreen() {
             onPress={playPrevious}
             accessibilityLabel="Previous track"
           >
-            <Ionicons name="play-skip-back" size={26} color="#ffffff" />
+            <Ionicons name="play-skip-back" size={26} color={colors.iconColor} />
           </TouchableOpacity>
 
           {/* Play / Pause button */}
           <TouchableOpacity
-            style={[styles.playBtn, s.roundedCircle, s.alignItemsCenter, s.justifyContentCenter]}
+            style={[styles.playBtn, s.roundedCircle, s.alignItemsCenter, s.justifyContentCenter, { backgroundColor: colors.primary }]}
             onPress={togglePlayPause}
             disabled={!currentTrack}
             activeOpacity={0.8}
             accessibilityLabel={isPlaying ? 'Pause' : 'Play'}
           >
-            <Ionicons name={isPlaying ? 'pause' : 'play'} size={30} color="#ffffff" />
+            <Ionicons name={isPlaying ? 'pause' : 'play'} size={30} color={colors.onPrimary} />
           </TouchableOpacity>
 
           {/* Next track */}
@@ -798,7 +688,7 @@ export default function PlayerScreen() {
             onPress={playNext}
             accessibilityLabel="Next track"
           >
-            <Ionicons name="play-skip-forward" size={26} color="#ffffff" />
+            <Ionicons name="play-skip-forward" size={26} color={colors.iconColor} />
           </TouchableOpacity>
         </View>
 
@@ -810,7 +700,7 @@ export default function PlayerScreen() {
               styles.secondaryBtn,
               s.alignItemsCenter,
               s.justifyContentCenter,
-              isShuffled && styles.secondaryBtnActive,
+              isShuffled && { backgroundColor: colors.activeRowBg, borderRadius: 22 },
             ]}
             onPress={toggleShuffle}
             accessibilityLabel="Toggle shuffle"
@@ -818,7 +708,7 @@ export default function PlayerScreen() {
             <Ionicons
               name="shuffle"
               size={22}
-              color={isShuffled ? Colors.primary : '#ffffff'}
+              color={isShuffled ? colors.primary : colors.iconColor}
             />
           </TouchableOpacity>
 
@@ -832,7 +722,7 @@ export default function PlayerScreen() {
             <Ionicons
               name={isLiked ? 'heart' : 'heart-outline'}
               size={22}
-              color={isLiked ? Colors.danger : '#ffffff'}
+              color={isLiked ? colors.danger : colors.iconColor}
             />
           </TouchableOpacity>
 
@@ -842,7 +732,7 @@ export default function PlayerScreen() {
               styles.secondaryBtn,
               s.alignItemsCenter,
               s.justifyContentCenter,
-              repeatMode !== 'off' && styles.secondaryBtnActive,
+              repeatMode !== 'off' && { backgroundColor: colors.activeRowBg, borderRadius: 22 },
               { position: 'relative' },
             ]}
             onPress={toggleRepeat}
@@ -851,11 +741,11 @@ export default function PlayerScreen() {
             <Ionicons
               name="repeat"
               size={22}
-              color={repeatMode !== 'off' ? Colors.primary : '#ffffff'}
+              color={repeatMode !== 'off' ? colors.primary : colors.iconColor}
             />
             {repeatMode === 'one' && (
-              <View style={styles.repeatBadge}>
-                <Text style={styles.repeatBadgeText}>1</Text>
+              <View style={[styles.repeatBadge, { backgroundColor: colors.primary }]}>
+                <Text style={[styles.repeatBadgeText, { color: colors.onPrimary, fontFamily: fonts.familyBold }]}>1</Text>
               </View>
             )}
           </TouchableOpacity>
@@ -866,7 +756,7 @@ export default function PlayerScreen() {
               styles.secondaryBtn,
               s.alignItemsCenter,
               s.justifyContentCenter,
-              showQueue && styles.secondaryBtnActive,
+              showQueue && { backgroundColor: colors.activeRowBg, borderRadius: 22 },
             ]}
             onPress={() => setShowQueue((prev) => !prev)}
             accessibilityLabel="Toggle queue"
@@ -874,25 +764,25 @@ export default function PlayerScreen() {
             <Ionicons
               name="list"
               size={22}
-              color={showQueue ? Colors.primary : '#ffffff'}
+              color={showQueue ? colors.primary : colors.iconColor}
             />
           </TouchableOpacity>
         </View>
 
         {/* Bottom Volume Slider */}
         <View style={[styles.volumeRow, s.flexRow, s.alignItemsCenter, s.w100]}>
-          <Ionicons name="volume-low-outline" size={20} color="#ffffff" />
+          <Ionicons name="volume-low-outline" size={20} color={colors.iconColor} />
           <View style={s.flex1}>
             <Slider
               value={volume}
               onValueChange={setVolume}
               onSlidingComplete={setVolume}
-              activeTrackColor={Colors.textMuted}
-              trackColor={Colors.border}
-              thumbColor={Colors.textMuted}
+              activeTrackColor={colors.textMuted}
+              trackColor={colors.border}
+              thumbColor={colors.textMuted}
             />
           </View>
-          <Ionicons name="volume-high-outline" size={20} color="#ffffff" />
+          <Ionicons name="volume-high-outline" size={20} color={colors.iconColor} />
         </View>
       </View>
     </Animated.View>
@@ -1010,106 +900,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontFamily: 'Inter-Bold',
     fontWeight: '600',
-  },
-  // Queue List Styles
-  queueListContainer: {
-    backgroundColor: 'rgba(0, 0, 0, 0.2)',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.05)',
-    overflow: 'hidden',
-  },
-  queueItemContainer: {
-    position: 'relative',
-    borderRadius: 8,
-    overflow: 'hidden',
-  },
-  queueItemDeleteBackground: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-  },
-  deleteIcon: {
-    marginRight: 6,
-  },
-  deleteText: {
-    color: Colors.textMuted,
-    fontFamily: 'Inter',
-    fontWeight: '500',
-    fontSize: 13,
-  },
-  queueItemRow: {
-    backgroundColor: '#222222',
-    borderRadius: 8,
-    position: 'relative',
-  },
-  queueItemRowDragging: {
-    backgroundColor: 'rgba(13, 110, 253, 0.22)',
-    borderColor: 'rgba(13, 110, 253, 0.5)',
-    borderWidth: 1,
-    zIndex: 99,
-  },
-  reorderHandle: {
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  queueIndexBox: {
-    width: 24,
-    height: 24,
-    marginRight: 8,
-  },
-  queueIndexText: {
-    color: Colors.textMuted,
-    fontSize: 12,
-    fontFamily: 'Inter',
-    fontWeight: '600',
-  },
-  queueItemArt: {
-    width: 40,
-    height: 40,
-    borderRadius: 6,
-    backgroundColor: Colors.background,
-    overflow: 'hidden',
-    marginRight: 12,
-  },
-  queueItemArtImage: {
-    width: '100%',
-    height: '100%',
-  },
-  queueItemTitle: {
-    fontSize: 14,
-    fontFamily: 'Inter-Bold',
-    fontWeight: '600',
-    marginBottom: 2,
-  },
-  queueItemArtist: {
-    fontSize: 12,
-    fontFamily: 'Inter',
-  },
-  queueItemDuration: {
-    fontSize: 12,
-    fontFamily: 'Inter',
-  },
-  emptyQueueContainer: {
-    padding: 24,
-  },
-  emptyQueueTitle: {
-    fontSize: 15,
-    fontFamily: 'Inter-Bold',
-    fontWeight: '600',
-  },
-  emptyQueueSubtext: {
-    fontSize: 12,
-    fontFamily: 'Inter',
-    textAlign: 'center',
   },
   // Bottom Controls Section
   bottomSection: {

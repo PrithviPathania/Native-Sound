@@ -6,6 +6,7 @@ import { Colors, Radii } from '../../constants/theme';
 import { s } from '../../styles/bootstrap';
 import { getLikedTracks } from '../../services/database';
 import { useAudio } from '../../context/AudioContext';
+import { useTheme } from '../../context/ThemeContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Track } from '../../types/track';
 
@@ -20,6 +21,7 @@ export default function LikedSongsPage() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { playTrack, currentTrack, isPlaying, toggleLike } = useAudio();
+  const { colors, fonts, isBW } = useTheme();
 
   const [tracks, setTracks] = useState<Track[]>([]);
   const [loading, setLoading] = useState(true);
@@ -87,68 +89,192 @@ export default function LikedSongsPage() {
           s.p2,
           s.mb2,
           s.rounded,
-          isActive && styles.trackRowActive,
+          isBW && { minHeight: 58, paddingVertical: 10 },
+          isActive && { backgroundColor: colors.activeRowBg },
         ]}
         activeOpacity={0.7}
         onPress={() => handleTrackPress(item)}
       >
-        <View style={[styles.trackThumb, s.rounded, s.alignItemsCenter, s.justifyContentCenter, isActive && styles.trackThumbActive]}>
+        <View
+          style={[
+            styles.trackThumb,
+            s.rounded,
+            s.alignItemsCenter,
+            s.justifyContentCenter,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+            isActive && { backgroundColor: colors.activeRowBg, borderColor: colors.primary },
+          ]}
+        >
           {item.artworkUri ? (
             <Image source={{ uri: item.artworkUri }} style={styles.trackThumbImage} />
           ) : (
             <Ionicons
               name={isActive && isPlaying ? 'play' : 'musical-note'}
               size={20}
-              color="#ffffff"
+              color={isActive ? colors.primary : colors.iconColor}
             />
           )}
         </View>
         <View style={[s.flex1, styles.trackInfo]}>
-          <Text style={[styles.trackTitle, s.textWhite, isActive && styles.trackTitleActive]} numberOfLines={1}>
+          <Text
+            style={[
+              styles.trackTitle,
+              {
+                fontFamily: fonts.familyBold,
+                color: isActive ? colors.primary : colors.textPrimary,
+                fontSize: 16,
+                lineHeight: Math.round(16 * fonts.lineHeightMultiplier),
+                letterSpacing: fonts.letterSpacing,
+                fontWeight: fonts.disableSyntheticBold ? undefined : '600',
+                marginBottom: isBW ? 4 : 2,
+              },
+            ]}
+            numberOfLines={1}
+          >
             {item.title}
           </Text>
-          <Text style={[styles.trackArtist, s.textSecondary]} numberOfLines={1}>{item.artist}</Text>
+          <Text
+            style={[
+              styles.trackArtist,
+              {
+                fontFamily: fonts.family,
+                color: colors.textMuted,
+                fontSize: isBW ? 13 : 14,
+                lineHeight: Math.round((isBW ? 13 : 14) * fonts.lineHeightMultiplier),
+                letterSpacing: fonts.letterSpacing,
+              },
+            ]}
+            numberOfLines={1}
+          >
+            {item.artist}
+          </Text>
         </View>
-        <Text style={[styles.trackDuration, s.textSecondary]}>{formatDuration(item.duration)}</Text>
-        <TouchableOpacity onPress={() => handleUnlike(item)} style={styles.heartBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-          <Ionicons name="heart" size={20} color={Colors.danger} />
+        <Text
+          style={[
+            styles.trackDuration,
+            {
+              fontFamily: fonts.family,
+              color: colors.textMuted,
+              fontSize: isBW ? 13 : 12,
+              letterSpacing: fonts.letterSpacing,
+              marginRight: isBW ? 10 : 8,
+            },
+          ]}
+        >
+          {formatDuration(item.duration)}
+        </Text>
+        <TouchableOpacity
+          onPress={() => handleUnlike(item)}
+          style={styles.heartBtn}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityLabel={`Unlike ${item.title}`}
+        >
+          <Ionicons name="heart" size={20} color={colors.danger} />
         </TouchableOpacity>
       </TouchableOpacity>
     );
   };
 
   return (
-    <View style={[styles.container, s.flex1, s.bgDark, s.px3, { paddingTop: Math.max(insets.top, 16) }]}>
+    <View style={[styles.container, s.flex1, s.px3, { backgroundColor: colors.background, paddingTop: Math.max(insets.top, 16) }]}>
       {/* Back to Library CTA Box */}
       <TouchableOpacity
-        style={[styles.libraryCard, s.flexRow, s.alignItemsCenter]}
+        style={[
+          styles.libraryCard,
+          s.flexRow,
+          s.alignItemsCenter,
+          { backgroundColor: colors.surface, borderColor: colors.border },
+          isBW && { paddingHorizontal: 14, paddingVertical: 9, marginBottom: 16 },
+        ]}
         activeOpacity={0.7}
         onPress={handleBackToLibrary}
         accessibilityLabel="Back to Library"
       >
-        <View style={[styles.libraryIconContainer, s.roundedCircle, s.alignItemsCenter, s.justifyContentCenter]}>
-          <Ionicons name="chevron-back" size={16} color="#ffffff" />
+        <View style={[styles.libraryIconContainer, s.roundedCircle, s.alignItemsCenter, s.justifyContentCenter, { backgroundColor: colors.activeRowBg, marginRight: isBW ? 10 : 8 }]}>
+          <Ionicons name="chevron-back" size={16} color={colors.primary} />
         </View>
-        <Text style={[styles.libraryCardTitle, s.textWhite]}>Library</Text>
+        <Text
+          style={[
+            styles.libraryCardTitle,
+            {
+              fontFamily: fonts.familyBold,
+              color: colors.textPrimary,
+              fontSize: 14,
+              letterSpacing: fonts.letterSpacing,
+              fontWeight: fonts.disableSyntheticBold ? undefined : '600',
+            },
+          ]}
+        >
+          Library
+        </Text>
       </TouchableOpacity>
 
-      {/* Page header with danger color heart */}
-      <View style={[styles.header, s.flexRow, s.alignItemsCenter]}>
-        <Text style={[styles.pageTitle, s.textWhite]}>Liked Songs</Text>
+      {/* Page header */}
+      <View style={[styles.header, s.flexRow, s.alignItemsCenter, isBW && { paddingTop: 8, paddingBottom: 20 }]}>
+        <Text
+          style={[
+            styles.pageTitle,
+            {
+              fontFamily: fonts.familyBold,
+              color: colors.textPrimary,
+              fontSize: isBW ? 29 : 28,
+              lineHeight: Math.round((isBW ? 29 : 28) * fonts.lineHeightMultiplier),
+              letterSpacing: fonts.letterSpacing,
+              fontWeight: fonts.disableSyntheticBold ? undefined : '700',
+            },
+          ]}
+        >
+          Liked Songs
+        </Text>
       </View>
 
       {/* Content */}
       {loading ? (
         <View style={[s.flex1, s.alignItemsCenter, s.justifyContentCenter]}>
-          <ActivityIndicator color={Colors.primary} size="large" />
+          <ActivityIndicator color={colors.primary} size="large" />
         </View>
       ) : tracks.length === 0 ? (
         <View style={[styles.emptyState, s.flex1, s.alignItemsCenter, s.justifyContentCenter]}>
-          <View style={[styles.emptyIconContainer, s.roundedCircle, s.alignItemsCenter, s.justifyContentCenter, s.mb3]}>
-            <Ionicons name="heart" size={32} color={Colors.danger} />
+          <View
+            style={[
+              styles.emptyIconContainer,
+              s.roundedCircle,
+              s.alignItemsCenter,
+              s.justifyContentCenter,
+              s.mb3,
+              { backgroundColor: colors.cardIconLikedBg, borderColor: colors.badgeBorder },
+            ]}
+          >
+            <Ionicons name="heart" size={32} color={colors.cardIconLikedColor} />
           </View>
-          <Text style={[styles.emptyTitle, s.textWhite, s.mb1]}>No liked songs yet</Text>
-          <Text style={[styles.emptySubtitle, s.textSecondary]}>
+          <Text
+            style={[
+              styles.emptyTitle,
+              {
+                fontFamily: fonts.familyBold,
+                color: colors.textPrimary,
+                fontSize: 20,
+                lineHeight: Math.round(20 * fonts.lineHeightMultiplier),
+                letterSpacing: fonts.letterSpacing,
+                fontWeight: fonts.disableSyntheticBold ? undefined : '600',
+              },
+              s.mb1,
+            ]}
+          >
+            No liked songs yet
+          </Text>
+          <Text
+            style={[
+              styles.emptySubtitle,
+              {
+                fontFamily: fonts.family,
+                color: colors.textMuted,
+                fontSize: 14,
+                lineHeight: Math.round(14 * fonts.lineHeightMultiplier),
+                letterSpacing: fonts.letterSpacing,
+              },
+            ]}
+          >
             Tap the heart on any track to save it here
           </Text>
         </View>
