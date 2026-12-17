@@ -10,7 +10,7 @@ import {
   Image,
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Colors, Radii } from '../../constants/theme';
 import {
   DEFAULT_GENRE_COLOR,

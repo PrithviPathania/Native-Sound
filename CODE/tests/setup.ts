@@ -602,9 +602,18 @@ vi.mock('expo-router', () => ({
 }));
 
 // ── Fake Icons ───────────────────────────────────────────────────────
+// Renders a plain <span> instead of a real vector icon.
+// Both the barrel and the "@expo/vector-icons/Ionicons" subpath are mocked.
+
+const MockIonicons = ({ name }: { name: string }) =>
+  React.createElement('span', { 'data-testid': `icon-${name}` });
+
 vi.mock('@expo/vector-icons', () => ({
-  Ionicons: ({ name }: { name: string }) =>
-    React.createElement('span', { 'data-testid': `icon-${name}` }),
+  Ionicons: MockIonicons,
+}));
+
+vi.mock('@expo/vector-icons/Ionicons', () => ({
+  default: MockIonicons,
 }));
 
 // ── Fake Document Picker ─────────────────────────────────────────────
