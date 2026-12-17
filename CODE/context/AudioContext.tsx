@@ -1,6 +1,6 @@
 // Native Sound — Global Audio Context
 // Provides a single AudioPlayer instance and global playback state.
-// Manages playback, shuffle, repeat, volume, seeking, SQLite tracks, and upcoming queue.
+// Manages playback, shuffle, repeat, volume, seeking, SQLite tracks, sorted/filtered queue sync, and upcoming queue.
 
 import React, {
   createContext,
@@ -15,10 +15,16 @@ import React, {
 import { Alert } from 'react-native';
 import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import type { AudioPlayer, AudioStatus } from 'expo-audio';
-import type { Track } from '../types/track';
+import type { Track, TrackGenre } from '../types/track';
 import { getAllTracks, toggleLikeTrack, deleteTrack } from '../services/database';
 
 export type RepeatMode = 'off' | 'all' | 'one';
+
+export interface PlayTrackOptions {
+  preserveCustomQueue?: boolean;
+  /** Explicit ordered track list (e.g., sorted/filtered Library or Liked Songs) to synchronize playback queue */
+  queueTracks?: Track[];
+}
 
 export interface AudioContextValue {
   currentTrack: Track | null;
@@ -30,7 +36,7 @@ export interface AudioContextValue {
   volume: number;        // 0.0–1.0
   isShuffled: boolean;
   repeatMode: RepeatMode;
-  playTrack: (track: Track, options?: { preserveCustomQueue?: boolean }) => Promise<void>;
+  playTrack: (track: Track, options?: PlayTrackOptions) => Promise<void>;
   togglePlayPause: () => void;
   seekTo: (seconds: number) => Promise<void>;
   setVolume: (vol: number) => void;
@@ -39,9 +45,10 @@ export interface AudioContextValue {
   refreshTracks: () => Promise<void>;
   toggleLike: (trackId: number) => Promise<boolean>;
   removeTrack: (trackId: number) => Promise<void>;
+  syncTrackGenres: (trackId: number, genreDetails: TrackGenre[]) => void;
   likedTracks: Track[];
-  playAll: () => Promise<void>;
-  shuffleAll: () => Promise<void>;
+  playAll: (queueTracks?: Track[]) => Promise<void>;
+  shuffleAll: (queueTracks?: Track[]) => Promise<void>;
   toggleShuffle: () => void;
   toggleRepeat: () => void;
   reorderQueue: (fromIndex: number, toIndex: number) => void;
@@ -108,9 +115,21 @@ export function getUpcomingQueue({
   return afterCurrent;
 }
 
+function applyGenresToTrack(track: Track, genreDetails: TrackGenre[]): Track {
+  const primary = genreDetails.find((g) => g.isPrimary) ?? genreDetails[0] ?? null;
+  return {
+    ...track,
+    primaryGenre: primary?.name ?? null,
+    primaryGenreColor: primary?.color ?? null,
+    genres: genreDetails.map((g) => g.name),
+    genreDetails,
+  };
+}
+
 export function AudioProvider({ children }: { children: ReactNode }) {
   const [currentTrack, setCurrentTrack] = useState<Track | null>(null);
   const [tracks, setTracks] = useState<Track[]>([]);
+  const [playbackSource, setPlaybackSource] = useState<Track[] | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -122,6 +141,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
   const [shuffleQueue, setShuffleQueue] = useState<Track[]>([]);
   const [customQueue, setCustomQueue] = useState<Track[] | null>(null);
   const customQueueRef = useRef<Track[] | null>(null);
+  const playbackSourceRef = useRef<Track[] | null>(null);
 
   // Shuffle queue tracking ref
   const shuffleQueueRef = useRef<Track[]>([]);
@@ -135,6 +155,11 @@ export function AudioProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     currentTimeRef.current = currentTime;
   }, [currentTime]);
+
+  const activeTracks = useMemo(
+    () => (playbackSource !== null ? playbackSource : tracks),
+    [playbackSource, tracks]
+  );
 
   // One-time audio session configuration
   useEffect(() => {
@@ -160,6 +185,18 @@ export function AudioProvider({ children }: { children: ReactNode }) {
     try {
       const latest = await getAllTracks();
       setTracks(latest);
+
+      // Keep metadata (genres, likes) synced for currentTrack and playbackSource
+      const byId = new Map(latest.map((t) => [t.id, t]));
+      setCurrentTrack((prev) => (prev && byId.has(prev.id) ? byId.get(prev.id)! : prev));
+      setPlaybackSource((prev) => {
+        if (!prev) return null;
+        const updated = prev
+          .filter((t) => byId.has(t.id))
+          .map((t) => byId.get(t.id)!);
+        playbackSourceRef.current = updated;
+        return updated;
+      });
     } catch (err) {
       console.error('[AudioContext] refreshTracks error:', err);
     }
@@ -193,12 +230,21 @@ export function AudioProvider({ children }: { children: ReactNode }) {
 
   // playTrack
   const playTrack = useCallback(
-    async (track: Track, options?: { preserveCustomQueue?: boolean }) => {
+    async (track: Track, options?: PlayTrackOptions) => {
       try {
         const trackUri = track.uri || track.fileUri;
         if (!trackUri) {
           Alert.alert('Playback Error', 'This track has no valid file path.');
           return;
+        }
+
+        // If caller passes an explicit sorted/filtered queue context, adopt it
+        let effectiveSource = playbackSourceRef.current ?? tracks;
+        if (options?.queueTracks) {
+          const nextSource = [...options.queueTracks];
+          playbackSourceRef.current = nextSource;
+          setPlaybackSource(nextSource);
+          effectiveSource = nextSource;
         }
 
         if (playerRef.current) {
@@ -221,7 +267,10 @@ export function AudioProvider({ children }: { children: ReactNode }) {
         setDuration(track.duration ?? 0);
         setIsPlaying(true);
 
-        if (!options?.preserveCustomQueue) {
+        if (options?.queueTracks && !options?.preserveCustomQueue) {
+          customQueueRef.current = null;
+          setCustomQueue(null);
+        } else if (!options?.preserveCustomQueue) {
           setCustomQueue((prev) => {
             if (!prev) {
               customQueueRef.current = null;
@@ -240,14 +289,21 @@ export function AudioProvider({ children }: { children: ReactNode }) {
         }
 
         if (isShuffled) {
-          const idx = shuffleQueueRef.current.findIndex((t) => t.id === track.id);
-          if (idx !== -1) {
-            shuffleIndexRef.current = idx;
-          } else {
-            const newQueue = buildShuffleQueue(tracks, track);
+          if (options?.queueTracks) {
+            const newQueue = buildShuffleQueue(effectiveSource, track);
             shuffleQueueRef.current = newQueue;
             shuffleIndexRef.current = 0;
             setShuffleQueue(newQueue);
+          } else {
+            const idx = shuffleQueueRef.current.findIndex((t) => t.id === track.id);
+            if (idx !== -1) {
+              shuffleIndexRef.current = idx;
+            } else {
+              const newQueue = buildShuffleQueue(effectiveSource, track);
+              shuffleQueueRef.current = newQueue;
+              shuffleIndexRef.current = 0;
+              setShuffleQueue(newQueue);
+            }
           }
         }
       } catch (err) {
@@ -294,10 +350,11 @@ export function AudioProvider({ children }: { children: ReactNode }) {
   const toggleShuffle = useCallback(() => {
     customQueueRef.current = null;
     setCustomQueue(null);
+    const source = playbackSourceRef.current ?? tracks;
     setIsShuffled((prev) => {
       const nextState = !prev;
-      if (nextState && tracks.length > 0) {
-        const newQueue = buildShuffleQueue(tracks, currentTrack);
+      if (nextState && source.length > 0) {
+        const newQueue = buildShuffleQueue(source, currentTrack);
         shuffleQueueRef.current = newQueue;
         shuffleIndexRef.current = 0;
         setShuffleQueue(newQueue);
@@ -320,33 +377,56 @@ export function AudioProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  // playAll
-  const playAll = useCallback(async () => {
-    if (tracks.length === 0) return;
-    customQueueRef.current = null;
-    setCustomQueue(null);
-    setIsShuffled(false);
-    shuffleQueueRef.current = [];
-    setShuffleQueue([]);
-    await playTrack(tracks[0]);
-  }, [tracks, playTrack]);
+  // playAll — plays in exact displayed sorted/filtered order when provided
+  const playAll = useCallback(
+    async (queueTracks?: Track[]) => {
+      const source = queueTracks !== undefined ? [...queueTracks] : tracks;
+      if (source.length === 0) return;
+      customQueueRef.current = null;
+      setCustomQueue(null);
+      setIsShuffled(false);
+      shuffleQueueRef.current = [];
+      setShuffleQueue([]);
+      if (queueTracks !== undefined) {
+        playbackSourceRef.current = source;
+        setPlaybackSource(source);
+      } else {
+        playbackSourceRef.current = null;
+        setPlaybackSource(null);
+      }
+      await playTrack(source[0], queueTracks !== undefined ? { queueTracks: source } : undefined);
+    },
+    [tracks, playTrack]
+  );
 
-  // shuffleAll
-  const shuffleAll = useCallback(async () => {
-    if (tracks.length === 0) return;
-    customQueueRef.current = null;
-    setCustomQueue(null);
-    const newQueue = buildShuffleQueue(tracks);
-    shuffleQueueRef.current = newQueue;
-    shuffleIndexRef.current = 0;
-    setShuffleQueue(newQueue);
-    setIsShuffled(true);
-    await playTrack(newQueue[0]);
-  }, [tracks, playTrack]);
+  // shuffleAll — shuffles within the displayed sorted/filtered list when provided
+  const shuffleAll = useCallback(
+    async (queueTracks?: Track[]) => {
+      const source = queueTracks !== undefined ? [...queueTracks] : tracks;
+      if (source.length === 0) return;
+      customQueueRef.current = null;
+      setCustomQueue(null);
+      if (queueTracks !== undefined) {
+        playbackSourceRef.current = source;
+        setPlaybackSource(source);
+      } else {
+        playbackSourceRef.current = null;
+        setPlaybackSource(null);
+      }
+      const newQueue = buildShuffleQueue(source);
+      shuffleQueueRef.current = newQueue;
+      shuffleIndexRef.current = 0;
+      setShuffleQueue(newQueue);
+      setIsShuffled(true);
+      await playTrack(newQueue[0]);
+    },
+    [tracks, playTrack]
+  );
 
   // playNext
   const playNext = useCallback(async () => {
-    if (tracks.length === 0) return;
+    const source = playbackSourceRef.current ?? tracks;
+    if (source.length === 0) return;
 
     // Repeat one mode
     if (repeatMode === 'one' && currentTrack) {
@@ -369,7 +449,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
 
     if (isShuffled) {
       if (shuffleQueueRef.current.length === 0) {
-        const newQueue = buildShuffleQueue(tracks, currentTrack);
+        const newQueue = buildShuffleQueue(source, currentTrack);
         shuffleQueueRef.current = newQueue;
         shuffleIndexRef.current = 0;
         setShuffleQueue(newQueue);
@@ -378,7 +458,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
       let nextIdx = shuffleIndexRef.current + 1;
       if (nextIdx >= shuffleQueueRef.current.length) {
         if (repeatMode === 'all') {
-          const newQueue = buildShuffleQueue(tracks);
+          const newQueue = buildShuffleQueue(source);
           shuffleQueueRef.current = newQueue;
           shuffleIndexRef.current = 0;
           setShuffleQueue(newQueue);
@@ -392,13 +472,13 @@ export function AudioProvider({ children }: { children: ReactNode }) {
       await playTrack(shuffleQueueRef.current[nextIdx]);
     } else {
       if (!currentTrack) {
-        await playTrack(tracks[0]);
+        await playTrack(source[0]);
         return;
       }
-      const idx = tracks.findIndex((t) => t.id === currentTrack.id);
+      const idx = source.findIndex((t) => t.id === currentTrack.id);
       let nextIdx = idx + 1;
 
-      if (nextIdx >= tracks.length) {
+      if (nextIdx >= source.length) {
         if (repeatMode === 'all') {
           nextIdx = 0;
         } else {
@@ -406,7 +486,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
           return;
         }
       }
-      await playTrack(tracks[nextIdx]);
+      await playTrack(source[nextIdx]);
     }
   }, [tracks, currentTrack, isShuffled, repeatMode, playTrack, seekTo]);
 
@@ -417,7 +497,8 @@ export function AudioProvider({ children }: { children: ReactNode }) {
 
   // playPrevious
   const playPrevious = useCallback(async () => {
-    if (tracks.length === 0) return;
+    const source = playbackSourceRef.current ?? tracks;
+    if (source.length === 0) return;
 
     // If track has been playing for more than 3 seconds, restart it
     if (currentTimeRef.current > 3) {
@@ -439,25 +520,62 @@ export function AudioProvider({ children }: { children: ReactNode }) {
       }
     } else {
       if (!currentTrack) {
-        await playTrack(tracks[tracks.length - 1]);
+        await playTrack(source[source.length - 1]);
         return;
       }
-      const idx = tracks.findIndex((t) => t.id === currentTrack.id);
-      let prevIdx = idx <= 0 ? (repeatMode === 'all' ? tracks.length - 1 : 0) : idx - 1;
-      await playTrack(tracks[prevIdx]);
+      const idx = source.findIndex((t) => t.id === currentTrack.id);
+      const prevIdx = idx <= 0 ? (repeatMode === 'all' ? source.length - 1 : 0) : idx - 1;
+      await playTrack(source[prevIdx]);
     }
   }, [tracks, currentTrack, isShuffled, repeatMode, playTrack, seekTo]);
+
+  // syncTrackGenres — keeps global playback state reactive when genres change
+  const syncTrackGenres = useCallback((trackId: number, genreDetails: TrackGenre[]) => {
+    const mapList = (list: Track[]) =>
+      list.map((t) => (t.id === trackId ? applyGenresToTrack(t, genreDetails) : t));
+
+    setTracks(mapList);
+    setPlaybackSource((prev) => {
+      if (!prev) return null;
+      const updated = mapList(prev);
+      playbackSourceRef.current = updated;
+      return updated;
+    });
+    setShuffleQueue((prev) => {
+      const updated = mapList(prev);
+      shuffleQueueRef.current = updated;
+      return updated;
+    });
+    setCustomQueue((prev) => {
+      if (!prev) return null;
+      const updated = mapList(prev);
+      customQueueRef.current = updated;
+      return updated;
+    });
+    setCurrentTrack((prev) =>
+      prev && prev.id === trackId ? applyGenresToTrack(prev, genreDetails) : prev
+    );
+  }, []);
 
   // toggleLike
   const toggleLike = useCallback(async (trackId: number): Promise<boolean> => {
     let newLiked = false;
-    setTracks((prev) =>
-      prev.map((t) => {
+    const toggleInList = (list: Track[]) =>
+      list.map((t) => {
         if (t.id !== trackId) return t;
         newLiked = !(t.liked ?? t.isLiked ?? false);
         return { ...t, liked: newLiked, isLiked: newLiked };
-      })
-    );
+      });
+
+    setTracks(toggleInList);
+    setPlaybackSource((prev) => {
+      if (!prev) return null;
+      const updated = prev.map((t) =>
+        t.id === trackId ? { ...t, liked: newLiked, isLiked: newLiked } : t
+      );
+      playbackSourceRef.current = updated;
+      return updated;
+    });
     setCurrentTrack((prev) => {
       if (!prev || prev.id !== trackId) return prev;
       newLiked = !(prev.liked ?? prev.isLiked ?? false);
@@ -467,13 +585,19 @@ export function AudioProvider({ children }: { children: ReactNode }) {
     try {
       const authoritative = await toggleLikeTrack(trackId);
       if (authoritative !== newLiked) {
-        setTracks((prev) =>
-          prev.map((t) =>
+        const applyAuth = (list: Track[]) =>
+          list.map((t) =>
             t.id === trackId
               ? { ...t, liked: authoritative, isLiked: authoritative }
               : t
-          )
-        );
+          );
+        setTracks(applyAuth);
+        setPlaybackSource((prev) => {
+          if (!prev) return null;
+          const updated = applyAuth(prev);
+          playbackSourceRef.current = updated;
+          return updated;
+        });
         setCurrentTrack((prev) =>
           prev && prev.id === trackId
             ? { ...prev, liked: authoritative, isLiked: authoritative }
@@ -484,11 +608,17 @@ export function AudioProvider({ children }: { children: ReactNode }) {
     } catch (err) {
       console.error('[AudioContext] toggleLike error:', err);
       const rolled = !newLiked;
-      setTracks((prev) =>
-        prev.map((t) =>
+      const rollback = (list: Track[]) =>
+        list.map((t) =>
           t.id === trackId ? { ...t, liked: rolled, isLiked: rolled } : t
-        )
-      );
+        );
+      setTracks(rollback);
+      setPlaybackSource((prev) => {
+        if (!prev) return null;
+        const updated = rollback(prev);
+        playbackSourceRef.current = updated;
+        return updated;
+      });
       setCurrentTrack((prev) =>
         prev && prev.id === trackId
           ? { ...prev, liked: rolled, isLiked: rolled }
@@ -499,11 +629,16 @@ export function AudioProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // removeTrack — deletes from DB + files, then removes from state.
-  // If the deleted track is currently playing, stop the player and clear it.
   const removeTrack = useCallback(async (trackId: number) => {
     try {
       await deleteTrack(trackId);
       setTracks((prev) => prev.filter((t) => t.id !== trackId));
+      setPlaybackSource((prev) => {
+        if (!prev) return null;
+        const updated = prev.filter((t) => t.id !== trackId);
+        playbackSourceRef.current = updated;
+        return updated;
+      });
       setShuffleQueue((prev) => prev.filter((t) => t.id !== trackId));
       shuffleQueueRef.current = shuffleQueueRef.current.filter((t) => t.id !== trackId);
       customQueueRef.current = customQueueRef.current
@@ -531,7 +666,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
           prev ??
           getUpcomingQueue({
             currentTrack,
-            tracks,
+            tracks: activeTracks,
             isShuffled,
             shuffleQueue,
             repeatMode,
@@ -554,7 +689,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
         return updated;
       });
     },
-    [currentTrack, tracks, isShuffled, shuffleQueue, repeatMode]
+    [currentTrack, activeTracks, isShuffled, shuffleQueue, repeatMode]
   );
 
   const removeFromQueue = useCallback(
@@ -564,7 +699,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
           prev ??
           getUpcomingQueue({
             currentTrack,
-            tracks,
+            tracks: activeTracks,
             isShuffled,
             shuffleQueue,
             repeatMode,
@@ -580,7 +715,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
         return updated;
       });
     },
-    [currentTrack, tracks, isShuffled, shuffleQueue, repeatMode]
+    [currentTrack, activeTracks, isShuffled, shuffleQueue, repeatMode]
   );
 
   const queue = useMemo(() => {
@@ -589,12 +724,12 @@ export function AudioProvider({ children }: { children: ReactNode }) {
     }
     return getUpcomingQueue({
       currentTrack,
-      tracks,
+      tracks: activeTracks,
       isShuffled,
       shuffleQueue,
       repeatMode,
     });
-  }, [customQueue, currentTrack, tracks, isShuffled, shuffleQueue, repeatMode]);
+  }, [customQueue, currentTrack, activeTracks, isShuffled, shuffleQueue, repeatMode]);
 
   return (
     <AudioContext.Provider
@@ -617,6 +752,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
         refreshTracks,
         toggleLike,
         removeTrack,
+        syncTrackGenres,
         likedTracks: tracks.filter((t) => t.liked || t.isLiked),
         playAll,
         shuffleAll,

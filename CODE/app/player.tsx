@@ -17,6 +17,10 @@ import { s } from '../styles/bootstrap';
 import { useAudio } from '../context/AudioContext';
 import { useTheme } from '../context/ThemeContext';
 import QueueList from '../components/QueueList';
+import { GenreChip } from '../components/GenreChip';
+import { ManageGenresModal } from '../components/ManageGenresModal';
+import { DEFAULT_GENRE_COLOR, assignGenreColor } from '../constants/genres';
+import type { TrackGenre } from '../types/track';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -229,9 +233,19 @@ export default function PlayerScreen() {
     toggleRepeat,
     reorderQueue,
     removeFromQueue,
+    syncTrackGenres,
+    refreshTracks,
   } = useAudio();
 
   const [showQueue, setShowQueue] = useState(false);
+  const [genreModalVisible, setGenreModalVisible] = useState(false);
+
+  const handlePlayerGenresChanged = useCallback(
+    (trackId: number, updatedGenres: TrackGenre[]) => {
+      syncTrackGenres(trackId, updatedGenres);
+    },
+    [syncTrackGenres]
+  );
 
   // Smooth entrance/transition animations when toggling queue
   const queueAnim = useRef(new Animated.Value(0)).current;
@@ -638,6 +652,74 @@ export default function PlayerScreen() {
             >
               {artist}
             </Text>
+
+            {/* Color-Coded Genre Pills & Edit Tags Trigger */}
+            {currentTrack && (
+              <View style={styles.playerGenreRow}>
+                {currentTrack.genreDetails && currentTrack.genreDetails.length > 0 ? (
+                  currentTrack.genreDetails.slice(0, 3).map((g) => (
+                    <GenreChip
+                      key={g.id}
+                      name={g.name}
+                      color={g.color}
+                      isPrimary={g.isPrimary}
+                      size="sm"
+                      onPress={() => setGenreModalVisible(true)}
+                      accessibilityLabel={`Genre ${g.name}. Tap to edit tags`}
+                    />
+                  ))
+                ) : currentTrack.primaryGenre ? (
+                  <GenreChip
+                    name={currentTrack.primaryGenre}
+                    color={
+                      currentTrack.primaryGenreColor ||
+                      assignGenreColor(currentTrack.primaryGenre) ||
+                      DEFAULT_GENRE_COLOR
+                    }
+                    isPrimary
+                    size="sm"
+                    onPress={() => setGenreModalVisible(true)}
+                    accessibilityLabel={`Genre ${currentTrack.primaryGenre}. Tap to edit tags`}
+                  />
+                ) : null}
+
+                <TouchableOpacity
+                  testID="player-edit-tags-btn"
+                  style={[
+                    styles.editTagsPill,
+                    {
+                      backgroundColor: colors.background,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                  onPress={() => setGenreModalVisible(true)}
+                  activeOpacity={0.75}
+                  accessibilityRole="button"
+                  accessibilityLabel="Manage track genres"
+                >
+                  <Ionicons
+                    name="pricetag-outline"
+                    size={12}
+                    color={colors.primary}
+                    style={{ marginRight: 4 }}
+                  />
+                  <Text
+                    style={[
+                      styles.editTagsText,
+                      {
+                        color: colors.textPrimary,
+                        fontFamily: fonts.familyBold,
+                        fontWeight: fonts.disableSyntheticBold ? undefined : '600',
+                      },
+                    ]}
+                  >
+                    {currentTrack.primaryGenre || (currentTrack.genreDetails?.length ?? 0) > 0
+                      ? 'Edit Tags'
+                      : 'Add Tag'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            )}
           </View>
         </Animated.View>
       )}
@@ -785,6 +867,17 @@ export default function PlayerScreen() {
           <Ionicons name="volume-high-outline" size={20} color={colors.iconColor} />
         </View>
       </View>
+
+      {/* Manage Genres / Edit Tags Sheet */}
+      <ManageGenresModal
+        visible={genreModalVisible}
+        track={currentTrack}
+        onClose={() => setGenreModalVisible(false)}
+        onTrackGenresChanged={handlePlayerGenresChanged}
+        onGlobalGenresChanged={() => {
+          refreshTracks();
+        }}
+      />
     </Animated.View>
   );
 }
@@ -957,5 +1050,24 @@ const styles = StyleSheet.create({
   },
   volumeRow: {
     gap: 12,
+  },
+  playerGenreRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: 10,
+  },
+  editTagsPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  editTagsText: {
+    fontSize: 11,
   },
 });

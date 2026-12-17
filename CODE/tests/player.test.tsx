@@ -34,11 +34,13 @@ describe('PlayerScreen Queue Feature', () => {
       title: 'First Song',
       artist: 'First Artist',
       fileUri: 'file:///songs/1.mp3',
+      dateAdded: '2026-01-02T00:00:00.000Z',
     });
     await insertTrack({
       title: 'Second Song',
       artist: 'Second Artist',
       fileUri: 'file:///songs/2.mp3',
+      dateAdded: '2026-01-01T00:00:00.000Z',
     });
 
     await act(async () => {
@@ -136,11 +138,13 @@ describe('PlayerScreen Queue Feature', () => {
       title: 'First Song',
       artist: 'First Artist',
       fileUri: 'file:///songs/1.mp3',
+      dateAdded: '2026-01-02T00:00:00.000Z',
     });
     await insertTrack({
       title: 'Second Song',
       artist: 'Second Artist',
       fileUri: 'file:///songs/2.mp3',
+      dateAdded: '2026-01-01T00:00:00.000Z',
     });
 
     await act(async () => {
@@ -197,16 +201,19 @@ describe('PlayerScreen Queue Feature', () => {
       title: 'First Song',
       artist: 'First Artist',
       fileUri: 'file:///songs/1.mp3',
+      dateAdded: '2026-01-03T00:00:00.000Z',
     });
     const t2 = await insertTrack({
       title: 'Second Song',
       artist: 'Second Artist',
       fileUri: 'file:///songs/2.mp3',
+      dateAdded: '2026-01-02T00:00:00.000Z',
     });
     const t3 = await insertTrack({
       title: 'Third Song',
       artist: 'Third Artist',
       fileUri: 'file:///songs/3.mp3',
+      dateAdded: '2026-01-01T00:00:00.000Z',
     });
 
     await act(async () => {
@@ -250,11 +257,13 @@ describe('PlayerScreen Queue Feature', () => {
       title: 'First Song',
       artist: 'First Artist',
       fileUri: 'file:///songs/1.mp3',
+      dateAdded: '2026-01-02T00:00:00.000Z',
     });
     const t2 = await insertTrack({
       title: 'Second Song',
       artist: 'Second Artist',
       fileUri: 'file:///songs/2.mp3',
+      dateAdded: '2026-01-01T00:00:00.000Z',
     });
 
     await act(async () => {

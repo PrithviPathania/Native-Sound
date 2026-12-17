@@ -44,6 +44,7 @@ function AppContent() {
 }
 
 export default function RootLayout() {
+  const [dbReady, setDbReady] = React.useState(false);
   const [fontsLoaded, fontError] = useFonts({
     'Inter': Inter_400Regular,
     'Inter-Bold': Inter_700Bold,
@@ -61,14 +62,14 @@ export default function RootLayout() {
     }
   }, [fontError]);
 
-  // Initialise the SQLite database once when the app boots.
+  // Initialise the SQLite database (tables, migrations, indexes, built-in genre presets) once when the app boots.
   useEffect(() => {
-    initDatabase().catch((err) =>
-      console.error('[RootLayout] DB init failed:', err)
-    );
+    initDatabase()
+      .catch((err) => console.error('[RootLayout] DB init failed:', err))
+      .finally(() => setDbReady(true));
   }, []);
 
-  if (!fontsLoaded && !fontError) {
+  if ((!fontsLoaded && !fontError) || !dbReady) {
     return null;
   }
 
