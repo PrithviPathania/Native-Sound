@@ -1,0 +1,145 @@
+name: Native Build Sanity
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "CODE/app.json"
+      - "CODE/package.json"
+      - "CODE/package-lock.json"
+      - "CODE/assets/**"
+      - ".github/workflows/native-sanity.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "CODE/app.json"
+      - "CODE/package.json"
+      - "CODE/package-lock.json"
+      - "CODE/assets/**"
+      - ".github/workflows/native-sanity.yml"
+  workflow_dispatch:
+    inputs:
+      run_ios_macos:
+        description: "Run unsigned iOS Simulator build on macos-latest"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref != 'refs/heads/main' }}
+
+env:
+  CI: "true"
+  EXPO_NO_TELEMETRY: "1"
+
+jobs:
+  android-debug-build:
+    name: Android Unsigned Debug Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: CODE
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: CODE/.nvmrc
+          cache: npm
+          cache-dependency-path: CODE/package-lock.json
+
+      - name: Set up JDK 17 (Temurin)
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Android native project (Expo Prebuild)
+        run: npx expo prebuild --platform android --no-install --clean
+
+      - name: Build unsigned Android debug APK
+        working-directory: CODE/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload debug APK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-sound-android-debug
+          path: CODE/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  ios-simulator-build:
+    name: iOS Unsigned Simulator Build (Opt-In)
+    if: github.event_name == 'workflow_dispatch' && inputs.run_ios_macos == true
+    runs-on: macos-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: CODE
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: CODE/.nvmrc
+          cache: npm
+          cache-dependency-path: CODE/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate iOS native project (Expo Prebuild)
+        run: npx expo prebuild --platform ios --no-install --clean
+
+      - name: Cache CocoaPods
+        uses: actions/cache@v6
+        with:
+          path: |
+            CODE/ios/Pods
+            ~/Library/Caches/CocoaPods
+          key: pods-${{ runner.os }}-${{ hashFiles('CODE/package-lock.json', 'CODE/app.json') }}
+          restore-keys: |
+            pods-${{ runner.os }}-
+
+      - name: Install CocoaPods
+        working-directory: CODE/ios
+        run: pod install
+
+      - name: Build unsigned iOS Simulator app
+        working-directory: CODE/ios
+        run: |
+          set -euo pipefail
+          WORKSPACE="$(find . -maxdepth 1 -name '*.xcworkspace' -print -quit)"
+          if [ -z "${WORKSPACE}" ]; then
+            echo "::error::No .xcworkspace found in CODE/ios"
+            exit 1
+          fi
+          SCHEME="$(basename "${WORKSPACE}" .xcworkspace)"
+          xcodebuild \
+            -workspace "${WORKSPACE}" \
+            -scheme "${SCHEME}" \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            build
