@@ -215,7 +215,7 @@ Legend: **[Manual — One-Time]**, **[Manual — Per Store Listing]**, **[Repo F
 
 ## Follow-Up Checklist (Recommended Next PRs / Actions)
 
-1. Enable **GitHub Branch Protection** on `main` requiring all 5 jobs from `ci.yml` (`TypeScript Type-Check`, `Unit & Component Tests`, `License & Attribution Check`, `Security Hygiene`, `Expo Config, Bundle & Prebuild Check`).
+1. ~~Enable branch protection requiring the 5 `ci.yml` jobs~~ — done via the `main-prot` ruleset (`TypeScript Type-Check`, `Unit & Component Tests`, `License & Attribution Check`, `Security Hygiene`, `Expo Config, Bundle & Prebuild Check`).
 2. Add an in-app **Open Source Licenses / About** screen surfacing `THIRD_PARTY_LICENSES.md` and font attributions (`CODE/assets/fonts/FONTS_LICENSE.md`).
 3. Update `CODE/app.json` (`ITSAppUsesNonExemptEncryption: false`, explicit `expo-audio` `enableBackgroundPlayback: true`, confirm `ios.supportsTablet`) and extend `.gitignore` for `*.keystore` and Play Service Account JSON files.
 4. Run `eas init`, commit `CODE/eas.json`, publish Privacy Policy & Support pages (GitHub Pages), complete Day-0 Apple/Google store setup, and then add `.github/workflows/cd.yml` backed by `staging-internal` and `production-stores` GitHub Environments.
