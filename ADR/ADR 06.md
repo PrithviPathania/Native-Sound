@@ -1,9 +1,9 @@
 Title: ADR 06: User-Uploaded Custom Background Images
 
-Status: Proposed
+Status: Closed (Implemented)
 
 Context: While built-in color themes cover general preferences, users may want deeper personalization by setting their own background image from their device without relying on bundled assets or cloud storage.
 
-Decision: In a future release, we will support user-uploaded background images using `expo-document-picker` (or `expo-image-picker`) to select a local image file, `expo-file-system` to copy it into persistent app storage (`Paths.document`), and SQLite (`settings` table) to store the local file URI, rendering it behind screens with a semi-transparent dark overlay to preserve text readability.
+Decision: We support user-uploaded custom background images using `expo-document-picker` (`image/*`, `copyToCacheDirectory: true`) to select a local image file, `expo-file-system` (`CODE/services/backgroundImage.ts`) to copy it with a unique filename into persistent app storage (`Paths.document/backgrounds/`) while cleaning up replaced or removed files, and SQLite (`settings` table key `custom_background_uri` in `CODE/db/database.ts`) to persist the local file URI. `ThemeContext` (`CODE/context/ThemeContext.tsx`) verifies file existence on startup and handles runtime load errors, while `AppBackground` / `BackgroundImageLayer` (`CODE/components/AppBackground.tsx`) renders the image full-bleed (`resizeMode="cover"`) behind app screens with a semi-transparent dark contrast overlay (`rgba(0, 0, 0, 0.60)`) to preserve text readability. Users can upload, replace, or reset their background back to the active color theme from the Appearance/Theme dropdown menu in Library (`CODE/app/(tabs)/index.tsx`).
 
-Consequences: Users can personalize the app's look 100% offline with any local image while keeping the app bundle small; however, we will need to handle image scaling, contrast overlays for legibility, and graceful fallback to the active color theme if the file is removed or fails to load.
+Consequences: Users can personalize the app's look 100% offline with any local image while keeping the app bundle small and requiring no extra photo-library permissions or native config plugins; unique filenames prevent stale image caching on replacement, orphan cleanup prevents storage bloat, the dark contrast overlay keeps foreground typography legible across portrait mobile viewports, and missing/corrupted files or canceled pick operations gracefully fall back to the active color theme.

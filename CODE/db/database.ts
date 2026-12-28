@@ -278,3 +278,33 @@ export async function setSetting(key: string, value: string): Promise<void> {
     console.warn(`[DB] Failed to set setting "${key}":`, err);
   }
 }
+
+export async function deleteSetting(key: string): Promise<void> {
+  try {
+    const database = await getDb();
+    await database.runAsync('DELETE FROM settings WHERE key = ?', key);
+  } catch (err) {
+    console.warn(`[DB] Failed to delete setting "${key}":`, err);
+  }
+}
+
+export const CUSTOM_BACKGROUND_URI_KEY = 'custom_background_uri';
+
+export async function getCustomBackgroundUri(): Promise<string | null> {
+  const value = await getSetting(CUSTOM_BACKGROUND_URI_KEY, '');
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+export async function setCustomBackgroundUri(uri: string): Promise<void> {
+  const trimmed = uri.trim();
+  if (!trimmed) {
+    await clearCustomBackgroundUri();
+    return;
+  }
+  await setSetting(CUSTOM_BACKGROUND_URI_KEY, trimmed);
+}
+
+export async function clearCustomBackgroundUri(): Promise<void> {
+  await deleteSetting(CUSTOM_BACKGROUND_URI_KEY);
+}

@@ -1,27 +1,30 @@
 import React, { useEffect } from 'react';
-import { View, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts, Inter_400Regular, Inter_700Bold } from '@expo-google-fonts/inter';
 import MiniPlayer from '../components/MiniPlayer';
+import AppBackground from '../components/AppBackground';
 import { AudioProvider } from '../context/AudioContext';
 import { ThemeProvider, useTheme } from '../context/ThemeContext';
 import { initDatabase } from '../services/database';
 
 function AppContent() {
   const pathname = usePathname();
-  const { colors } = useTheme();
+  const { colors, hasCustomBackground } = useTheme();
 
   // Check if player modal route is currently open to prevent duplicate UI
   const isPlayerOpen = pathname === '/player' || pathname?.includes('/player');
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <AppBackground style={styles.container}>
       <StatusBar style="light" />
       <Stack
         screenOptions={{
           headerShown: false,
-          contentStyle: { backgroundColor: colors.background },
+          contentStyle: {
+            backgroundColor: hasCustomBackground ? 'transparent' : colors.background,
+          },
         }}
       >
         <Stack.Screen name="(tabs)" />
@@ -39,7 +42,7 @@ function AppContent() {
       {/* MiniPlayer lives OUTSIDE the Stack so it persists across
           all tab transitions, but is hidden when full player modal is open. */}
       {!isPlayerOpen && <MiniPlayer />}
-    </View>
+    </AppBackground>
   );
 }
 

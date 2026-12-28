@@ -81,12 +81,29 @@ interface Row {
 const rows: Row[] = [];
 let nextId = 1;
 const settingsStore = new Map<string, string>();
+const virtualFiles = new Set<string>();
 
-/** Clears all rows so each test starts with a fresh database. */
+/** Clears all rows and virtual background files so each test starts fresh. */
 export function resetInMemoryDb() {
   rows.length = 0;
   nextId = 1;
   settingsStore.clear();
+  virtualFiles.clear();
+}
+
+/** Seeds a file URI in the in-memory virtual filesystem for tests. */
+export function seedVirtualFile(uri: string) {
+  virtualFiles.add(uri);
+}
+
+/** Removes a file URI from the in-memory virtual filesystem for tests. */
+export function removeVirtualFile(uri: string) {
+  virtualFiles.delete(uri);
+}
+
+/** Returns all currently tracked virtual file URIs. */
+export function getVirtualFiles(): string[] {
+  return Array.from(virtualFiles);
 }
 
 vi.mock('expo-sqlite', () => ({
@@ -100,6 +117,11 @@ vi.mock('expo-sqlite', () => ({
         const [key, value] = params;
         settingsStore.set(key, String(value));
         return { changes: 1 };
+      }
+      if (sql.includes('DELETE FROM settings')) {
+        const [key] = params;
+        const existed = settingsStore.delete(key);
+        return { changes: existed ? 1 : 0 };
       }
       if (sql.includes('INSERT INTO tracks')) {
         const [title, artist, album, fileUri, duration, artworkUri] = params;
@@ -163,24 +185,67 @@ vi.mock('expo-sqlite', () => ({
 }));
 
 // ── Fake File System ─────────────────────────────────────────────────
-// Pretends files exist and read/write operations succeed silently.
+// Simulates Expo FileSystem Directory, File, and Paths in memory.
+
+function createVirtualFile(uri: string) {
+  return {
+    uri,
+    get exists() {
+      if (uri.startsWith('file:///documents/backgrounds/')) {
+        return virtualFiles.has(uri);
+      }
+      return true;
+    },
+    base64: vi.fn(async () => 'fake_base64'),
+    write: vi.fn(async () => {
+      virtualFiles.add(uri);
+    }),
+    copy: vi.fn((destination: { uri?: string }) => {
+      if (destination?.uri) {
+        virtualFiles.add(destination.uri);
+      }
+    }),
+    delete: vi.fn(() => {
+      virtualFiles.delete(uri);
+    }),
+  };
+}
 
 vi.mock('expo-file-system', () => ({
-  Directory: vi.fn().mockImplementation((_parent: unknown, name: string) => ({
-    uri: `file:///documents/${name}`,
-    exists: Promise.resolve(true),
-    create: vi.fn(async () => {}),
-  })),
-  File: vi.fn().mockImplementation((parentOrUri: string, name?: string) => ({
-    uri: name ? `file:///documents/songs/${name}` : parentOrUri,
-    base64: vi.fn(async () => 'fake_base64'),
-    write: vi.fn(async () => {}),
-  })),
+  Directory: vi.fn().mockImplementation((parent: unknown, name: string) => {
+    const base =
+      typeof parent === 'string'
+        ? parent
+        : (parent as { uri?: string })?.uri ?? 'file:///documents';
+    const dirUri = `${base.replace(/\/$/, '')}/${name}`;
+    return {
+      uri: dirUri,
+      exists: Promise.resolve(true),
+      create: vi.fn(async () => {}),
+      list: vi.fn(() =>
+        Array.from(virtualFiles)
+          .filter((u) => u.startsWith(`${dirUri}/`))
+          .map((u) => createVirtualFile(u))
+      ),
+    };
+  }),
+  File: vi.fn().mockImplementation((parentOrUri: unknown, name?: string) => {
+    const uri = name
+      ? `${(
+          typeof parentOrUri === 'string'
+            ? parentOrUri
+            : (parentOrUri as { uri?: string })?.uri ?? 'file:///documents/songs'
+        ).replace(/\/$/, '')}/${name}`
+      : String(parentOrUri);
+    return createVirtualFile(uri);
+  }),
   Paths: { document: 'file:///documents' },
 }));
 
 vi.mock('expo-file-system/legacy', () => ({
-  deleteAsync: vi.fn(async () => {}),
+  deleteAsync: vi.fn(async (uri: string) => {
+    virtualFiles.delete(uri);
+  }),
 }));
 
 // ── Fake Music Metadata Reader ───────────────────────────────────────

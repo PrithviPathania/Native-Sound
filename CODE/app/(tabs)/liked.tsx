@@ -21,7 +21,7 @@ export default function LikedSongsPage() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { playTrack, currentTrack, isPlaying, toggleLike } = useAudio();
-  const { colors, fonts, isBW } = useTheme();
+  const { colors, fonts, isBW, hasCustomBackground } = useTheme();
 
   const [tracks, setTracks] = useState<Track[]>([]);
   const [loading, setLoading] = useState(true);
@@ -176,7 +176,7 @@ export default function LikedSongsPage() {
   };
 
   return (
-    <View style={[styles.container, s.flex1, s.px3, { backgroundColor: colors.background, paddingTop: Math.max(insets.top, 16) }]}>
+    <View style={[styles.container, s.flex1, s.px3, { backgroundColor: hasCustomBackground ? 'transparent' : colors.background, paddingTop: Math.max(insets.top, 16) }]}>
       {/* Back to Library CTA Box */}
       <TouchableOpacity
         style={[
