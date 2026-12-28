@@ -1,6 +1,6 @@
 Title: ADR 10: Genre Tagging & Metadata Management
 
-Status: Proposed
+Status: Closed (Implemented)
 
 Context:
 Currently, `CODE/services/fileImporter.ts` extracts `title`, `artist`, `album`, and `picture` via `expo-music-info-2`, and the `tracks` table in `CODE/db/database.ts` (mirrored by `CODE/types/track.ts`) has no genre field. Without structured genre metadata, users cannot categorize their local music by style, filter by genre, or enable downstream features like Genre Sorting (ADR 11) and AI Genre Clustering (ADR 12).

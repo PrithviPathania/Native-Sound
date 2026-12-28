@@ -122,16 +122,19 @@ describe('AudioContext across screens', () => {
       title: 'Track 1',
       artist: 'Artist 1',
       fileUri: 'file:///songs/t1.mp3',
+      dateAdded: '2026-01-03T00:00:00.000Z',
     });
     const t2 = await insertTrack({
       title: 'Track 2',
       artist: 'Artist 2',
       fileUri: 'file:///songs/t2.mp3',
+      dateAdded: '2026-01-02T00:00:00.000Z',
     });
     const t3 = await insertTrack({
       title: 'Track 3',
       artist: 'Artist 3',
       fileUri: 'file:///songs/t3.mp3',
+      dateAdded: '2026-01-01T00:00:00.000Z',
     });
 
     function ReorderController() {
@@ -185,16 +188,19 @@ describe('AudioContext across screens', () => {
       title: 'Track 1',
       artist: 'Artist 1',
       fileUri: 'file:///songs/t1.mp3',
+      dateAdded: '2026-01-03T00:00:00.000Z',
     });
     const t2 = await insertTrack({
       title: 'Track 2',
       artist: 'Artist 2',
       fileUri: 'file:///songs/t2.mp3',
+      dateAdded: '2026-01-02T00:00:00.000Z',
     });
     const t3 = await insertTrack({
       title: 'Track 3',
       artist: 'Artist 3',
       fileUri: 'file:///songs/t3.mp3',
+      dateAdded: '2026-01-01T00:00:00.000Z',
     });
 
     function RemoveQueueController() {

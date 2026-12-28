@@ -1,14 +1,19 @@
 // Native Sound — File Importer Service
-// Uses expo-music-info-2 for ID3 tags and expo-audio for duration extraction.
+// Uses expo-music-info-2 for ID3 tags (including TCON genre) and expo-audio for duration extraction.
 
 import * as DocumentPicker from 'expo-document-picker';
 import { File, Directory, Paths } from 'expo-file-system';
 import MusicInfo from 'expo-music-info-2';
-import { insertTrack } from '../db/database';
+import {
+  applyId3GenresToTrack,
+  getAllTracks,
+  insertTrack,
+} from '../db/database';
 import { readAudioDurationAsync } from '../utils/audioDuration';
+import { parseId3Genres } from '../utils/genreParser';
 import type { Track } from '../types/track';
 
-export { readAudioDurationAsync };
+export { readAudioDurationAsync, parseId3Genres };
 
 export async function importAudioFiles(): Promise<Track[]> {
   // Step 1 — Open document picker (do NOT copy to cache)
@@ -56,6 +61,7 @@ export async function importAudioFiles(): Promise<Track[]> {
       let album = 'Unknown Album';
       let duration: number | undefined;
       let artworkUri: string | undefined;
+      let extractedGenres: string[] = [];
 
       // Parse "Artist - Title" filename format if present as default
       if (nameWithoutExt.includes(' - ')) {
@@ -66,12 +72,13 @@ export async function importAudioFiles(): Promise<Track[]> {
         }
       }
 
-      // Step 4 — Extract ID3 metadata using expo-music-info-2
+      // Step 4 — Extract ID3 metadata (including TCON genre) using expo-music-info-2
       try {
         const metadata = await MusicInfo.getMusicInfoAsync(destFile.uri, {
           title: true,
           artist: true,
           album: true,
+          genre: true,
           picture: true,
         });
 
@@ -79,6 +86,9 @@ export async function importAudioFiles(): Promise<Track[]> {
           if (metadata.title?.trim()) title = metadata.title.trim();
           if (metadata.artist?.trim()) artist = metadata.artist.trim();
           if (metadata.album?.trim()) album = metadata.album.trim();
+          if (metadata.genre) {
+            extractedGenres = parseId3Genres(metadata.genre);
+          }
 
           if (metadata.picture?.pictureData) {
             try {
@@ -112,7 +122,22 @@ export async function importAudioFiles(): Promise<Track[]> {
         fileUri: destFile.uri,
         duration: durationInSeconds,
         artworkUri,
+        primaryGenre: null,
       });
+
+      // Step 7 — Normalize & persist ID3 genres with source = 'id3'
+      if (extractedGenres.length > 0) {
+        try {
+          const assigned = await applyId3GenresToTrack(newTrack.id, extractedGenres);
+          const primary = assigned.find((g) => g.isPrimary) ?? assigned[0] ?? null;
+          newTrack.genreDetails = assigned;
+          newTrack.genres = assigned.map((g) => g.name);
+          newTrack.primaryGenre = primary?.name ?? null;
+          newTrack.primaryGenreColor = primary?.color ?? null;
+        } catch (genreErr) {
+          console.warn(`[Importer] Failed saving ID3 genres for ${originalName}:`, genreErr);
+        }
+      }
 
       importedTracks.push(newTrack);
     } catch (importErr) {
@@ -121,4 +146,55 @@ export async function importAudioFiles(): Promise<Track[]> {
   }
 
   return importedTracks;
+}
+
+/**
+ * Optional background migration/rescan utility to backfill ID3 TCON genre metadata
+ * for previously imported tracks.
+ * Never overwrites tracks that already have manually assigned user tags (`source = 'user'`).
+ */
+export async function rescanLibraryGenres(): Promise<{ scanned: number; updated: number }> {
+  let scanned = 0;
+  let updated = 0;
+
+  try {
+    const tracks = await getAllTracks();
+    for (const track of tracks) {
+      const uri = track.uri || track.fileUri;
+      if (!uri) continue;
+
+      // Skip tracks that already have manual user-assigned genres
+      if (track.genreDetails?.some((g) => g.source === 'user')) {
+        continue;
+      }
+
+      scanned += 1;
+      try {
+        const metadata = await MusicInfo.getMusicInfoAsync(uri, {
+          title: false,
+          artist: false,
+          album: false,
+          genre: true,
+          picture: false,
+        });
+
+        if (metadata?.genre) {
+          const parsed = parseId3Genres(metadata.genre);
+          if (parsed.length > 0) {
+            const beforeCount = track.genreDetails?.length ?? 0;
+            const after = await applyId3GenresToTrack(track.id, parsed);
+            if (after.length > beforeCount) {
+              updated += 1;
+            }
+          }
+        }
+      } catch (err) {
+        console.warn(`[Importer] ID3 genre rescan failed for track ${track.id}:`, err);
+      }
+    }
+  } catch (err) {
+    console.warn('[Importer] rescanLibraryGenres error:', err);
+  }
+
+  return { scanned, updated };
 }
