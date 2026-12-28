@@ -1,0 +1,176 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref != 'refs/heads/main' }}
+
+env:
+  CI: "true"
+  EXPO_NO_TELEMETRY: "1"
+
+jobs:
+  typecheck:
+    name: TypeScript Type-Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: CODE
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: CODE/.nvmrc
+          cache: npm
+          cache-dependency-path: CODE/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run TypeScript compiler check
+        run: npx tsc --noEmit
+
+  test:
+    name: Unit & Component Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: CODE
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: CODE/.nvmrc
+          cache: npm
+          cache-dependency-path: CODE/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Vitest suite
+        run: npm test
+
+  license-check:
+    name: License & Attribution Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: CODE
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: CODE/.nvmrc
+
+      # CODE/scripts/check-licenses.mjs uses only Node built-in modules,
+      # so npm ci is skipped here for faster feedback.
+      - name: Verify licenses, font attributions, and icon imports
+        run: npm run license:check
+
+  security:
+    name: Security Hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # Required by gitleaks-action to enumerate commits on pull_request events.
+      pull-requests: read
+    defaults:
+      run:
+        working-directory: CODE
+    steps:
+      - name: Checkout repository (full history)
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Scan commits for secrets (Gitleaks)
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: "false"
+          GITLEAKS_ENABLE_SUMMARY: "true"
+          # Avoid uploading SARIF artifacts that could expose snippets on a public repo.
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: CODE/.nvmrc
+
+      - name: Audit production dependencies (non-blocking report)
+        continue-on-error: true
+        run: |
+          set +e
+          AUDIT_OUTPUT="$(npm audit --omit=dev --audit-level=high 2>&1)"
+          AUDIT_STATUS=$?
+          {
+            echo "### npm audit (production dependencies, high+)"
+            echo ""
+            echo '```text'
+            echo "${AUDIT_OUTPUT}" | head -n 120
+            echo '```'
+          } >> "${GITHUB_STEP_SUMMARY}"
+          echo "${AUDIT_OUTPUT}"
+          if [ "${AUDIT_STATUS}" -ne 0 ]; then
+            echo "::warning title=npm audit::High or critical production advisories reported (non-blocking; see job summary)."
+          fi
+
+  expo-verify:
+    name: Expo Config, Bundle & Prebuild Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: CODE
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: CODE/.nvmrc
+          cache: npm
+          cache-dependency-path: CODE/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate Expo config schema
+        run: npx expo config --type public > /dev/null
+
+      - name: Export Android JS & asset bundle (unsigned sanity check)
+        run: npx expo export --platform android --output-dir dist/ci-android
+
+      - name: Export iOS JS & asset bundle (unsigned sanity check)
+        run: npx expo export --platform ios --output-dir dist/ci-ios
+
+      - name: Verify Android native prebuild generation (CNG)
+        run: npx expo prebuild --platform android --no-install --clean
+
+      - name: Verify iOS native prebuild generation (CNG, no pod install)
+        run: npx expo prebuild --platform ios --no-install --clean
